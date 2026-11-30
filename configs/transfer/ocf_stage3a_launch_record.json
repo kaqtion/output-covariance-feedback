@@ -1,0 +1,140 @@
+{
+  "schema": 1,
+  "stage": "ocf_stage3a",
+  "created_utc": "2026-09-14T13:09:57.858738+00:00",
+  "stage3a_output_existed": false,
+  "stage3a_results_observed": false,
+  "evaluation_role": "post-selection re-estimation, not an independent holdout: the development partition was not used to choose among the stability candidates, but it was used for stage-2A selection and stage-2B replication; only the assessment partition (stage 3B, untouched) is an independent holdout",
+  "assessment_partition": "untouched: not loaded by any stage-3A code; the data module refuses assessment access",
+  "config": {
+    "path": "configs/transfer/ocf_stage3a.json",
+    "file_sha256": "793e658fb9453e071ca3c3b7cf490367cdff1f1e9458cb19ec65044206f0adb7",
+    "protocol_json_hash": "a4db9b9332294eb80029adb05247074c3bf18d5966ea42127897874816dbca48"
+  },
+  "protocol_document": {
+    "path": "docs/OCF_STAGE3_PROTOCOL.md",
+    "file_sha256": "6fd841b380dc2fd2430235635221ff4b38f3505344ad5c79f6d4ce6fee5f26fc",
+    "note": "not edited after launch; status and results are reported in the README and a separate results document"
+  },
+  "runner_code_sha256": {
+    "src/ebd_credit/__init__.py": "aa6470c3c7df3533cb0ad429b9c52776b6f467df6d2d81d74f8ba75ac732583e",
+    "src/ebd_credit/classification.py": "c201a31df0abddeb0849ebe497ea7566f59b207577815fa78874358e93eaa769",
+    "src/ebd_credit/cnn.py": "f9d8342d3d776ad5b5e01b64b70b34c08f1fe0c460b92fec9a735b2411aedc4e",
+    "src/ebd_credit/config.py": "279213eeb215f4e0d949727e0299e65f7fded6d29e921f3f219a1b6b232719e2",
+    "src/ebd_credit/data.py": "9a05a664278ca3d2e9c3dfad94f6ebbb0b08250c56c243459948dc85de763fa1",
+    "src/ebd_credit/feedback.py": "f42cd95107876f64eb73a6ba3bd734a7c77205f2414132c9450579dc64c583b6",
+    "src/ebd_credit/fields.py": "131a236299cc33724dc3179eca9e1907cb19b902cdebd84bbedf8f9e16ae2a0e",
+    "src/ebd_credit/geometry.py": "9785e3639542c27199c89c2976985174934e1820d5d926a7cc4d462cc19f3ffa",
+    "src/ebd_credit/histories.py": "bf6ea511b3e5417408ff0a2ed24f11707174c0945867e186a9c8840d2681ceb0",
+    "src/ebd_credit/history_calibration.py": "4c8ede9da31ed799415a13817e3e70d6ba08c93f8e478f2576f63991467ea557",
+    "src/ebd_credit/local_update.py": "6257411e7b223ae2e1115386b29eea32d7188fdda1d38d3df73e59c655b0868d",
+    "src/ebd_credit/objectives.py": "a7e95fdb165ae3fdac7a9565804b35596fb92a33d38ec3b4dc941485b1ddaea9",
+    "src/ebd_credit/reference.py": "0e10f259da4802d3dc19c0bb886107d1ef8475a43b92e3faec44c448ddf3fbe5",
+    "src/ebd_credit/runtime.py": "fdceeeff7b62b9c580746885ba0cbaf306c164f8d81a907281c584b4e9c2764d",
+    "src/ebd_credit/selection.py": "6746173a85f463327c032b159e7883cc7aa2f4275be245d10e8f55dabf039522",
+    "src/ebd_credit/state.py": "a750c319c334756a6be6075f6a3ca746a829536c9cfec1658c61ec05b1694033",
+    "src/ebd_credit/training.py": "fa6264fc6f6459bf53a8ebed6fb30f0caeb524b8fad0edfedc33583d1860911b",
+    "src/ebd_credit/transfer.py": "ad2f07ef0fd1cedb1db541a6e5da32c0baf75c5fc7675f26b75cdd2682692fbf",
+    "src/ebd_credit/validation.py": "11834f6ed771fd3e16c730e11086766d06f507cdb5a695e28a5c55adef3cc3eb",
+    "scripts/run_transfer_screen.py": "69419e0966e56e243909b1320073cc2bcd9778e567fabba704cf7a1023f9dfc3",
+    "tests/conftest.py": "a79a34cca8158319de327418ffce9e91936eabb95ac9a6fd1dad0bad798780a3",
+    "tests/test_ebd_calibration.py": "5591194cfb55b4f8577b9c3b144e0e1a91e6760b3adac127b9b3b5ebf41e5a1e",
+    "tests/test_ebd_cnn.py": "43b0657290b2762a2c1c746a2cc3dd53cc88be6f1e23e6718b91176334e7f94a",
+    "tests/test_ebd_credit.py": "4ab62d82c889d81381d19f74ad00025dcee011632c8035b36eaa47708531f06b",
+    "tests/test_ebd_data.py": "3149d673f6f3c01a752f007d40451b539d706007797c3d04c39b77ce18b7251d",
+    "tests/test_ebd_feedback.py": "e00b0f62391ba5fc060d91b3278d0aadc80265103cc0c8268a83f8d52a445361",
+    "tests/test_ebd_freezing.py": "27a12cd48c2d92dac2cd06d12e6d2b90ce2c035f604767be5f6264e1bc50200a",
+    "tests/test_ebd_local_update.py": "70088819756c115c6b0808be9eba3cdfbcd4b2aafe1c51a4f639967189189401",
+    "tests/test_ebd_metrics.py": "5d5f082ae50676a7314aab67738d4dca5a498c5a634506cca6377483db2fe349",
+    "tests/test_ebd_stability_rules.py": "1aeb3757a45df57a17d3047fafb9c3ce6a253afa65930fc61742bc360bbecf05",
+    "tests/test_ebd_stage2_rules.py": "60d9868a8acc478be7caf589a8aa223072da8851bbc983fa6cd886961cc05528",
+    "tests/test_ebd_stage3_analysis.py": "3d759f803326eb2e0be3d237068af0789845721c47ef263e6d78d0c273cff470",
+    "tests/test_ebd_state.py": "a42f7a1eb435599f766e0823801b28b6be10fc956575ca9bb4f25eede78079b4",
+    "tests/test_ebd_training.py": "7a321ab047f157730488fc5c4c503a68941295304737406b87c78db669aa688f",
+    "tests/test_ebd_transfer.py": "5fce4ac248a1a189f94055a837c8b4116f5fe13cac365ba592c6d9469ab472ab",
+    "tests/test_readout_stationarity.py": "8d59f50da0e9186d9d38122a35111313f6b1a301caa657ecb6c10753092c2c8b"
+  },
+  "runner_code_combined_sha256": "ed98622e4dca55a5cf071c10a4a389eaa907e678f9aa3c4453993d04ded0ee54",
+  "inputs_sha256": {
+    "docs/OCF_STAGE3_PROTOCOL.md": "6fd841b380dc2fd2430235635221ff4b38f3505344ad5c79f6d4ce6fee5f26fc",
+    "scripts/analyze_ocf_stage3a.py": "d63617d605c691caf2d33f0f94d5f9b5cbd2c241f2daeaae7a24fc7f7ca1ea66",
+    "scripts/audit_transfer_screen.py": "e474a6199cf394adcc560e25037dd66a42d584fce926f092ef5427ef2c564732",
+    "configs/transfer/ocf_stability_failure_tolerance.json": "48d76fda4b560727867582a5a96aa8f0a849b99d00ad630f10a61492d313567b",
+    "configs/transfer/ocf_stability_launch_record.json": "42078fb1ac0d28ac0035950151d285509af485d29c2ffa6abe182b1f73572417",
+    "runs/ocf_stability/selection.json": "6e46da3d198d6b4839a48cf854039b4b5e9a3d0e6a5ca6b2ff41e7c7e70c8b53",
+    "runs/ocf_stability/audit.json": "75a8dd74b10c064b0560d9d29e1e7af69a6f9e8bfbe26cdca9e54a029d73fad3",
+    "configs/transfer/ocf_stage3a_smoke.json": "892f58de47b3de5995029d073a970a78813716c0c9fa76513e9ab45f68946411",
+    "runs/ocf_stage3a_smoke_20260914/manifest.json": "bb0b3475e71d9e757ec01ffb1c88fed7fff662123bc603e3a0785d06438e9e43",
+    "runs/ocf_stage3a_smoke_20260914/audit.json": "8b7918cc9246caede4606de24f458fd86731466bbf620094198d2cb9dca93409",
+    "runs/ocf_stage3a_smoke_20260914/analysis.json": "83e6259a18a6bcb69ce2a18c611ea367965d2989c294fb1baec6fd9059935a31"
+  },
+  "declared": {
+    "arms": [
+      [
+        "head_locked",
+        "head",
+        10,
+        "constant",
+        []
+      ],
+      [
+        "bp_locked",
+        "bp",
+        30,
+        "constant",
+        []
+      ],
+      [
+        "ocf_cosine",
+        "ocf",
+        20,
+        "cosine",
+        []
+      ],
+      [
+        "ocf_fc3_only",
+        "ocf",
+        20,
+        "constant",
+        [
+          "conv1",
+          "conv2",
+          "conv3"
+        ]
+      ]
+    ],
+    "cells": 27,
+    "arm_runs": 108,
+    "target_seeds": [
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27
+    ],
+    "primary": {
+      "recipe": "ocf_cosine",
+      "contrast": "ocf_cosine (epoch 20) minus head_locked (epoch 10), paired by cell over 27 BP-backbone cells",
+      "min_mean_points": 1.0,
+      "min_positive_cells": 21
+    },
+    "secondary_recipe": "ocf_fc3_only",
+    "failure_tolerance_points": 1.6,
+    "reliability": {
+      "recipes": [
+        "ocf_cosine",
+        "ocf_fc3_only"
+      ],
+      "max_failures": 1
+    },
+    "convolutional_addition_margin_points": 0.5,
+    "stage3b_condition": "stage 3B is declared for OCF only if the primary endpoint is supported"
+  },
+  "output": "runs/ocf_stage3a",
+  "log": "runs/ocf_stage3a.stdout.log",
+  "verification": "Before launch and on any resume: the config file hash and protocol JSON hash, the protocol document hash, the runner code map hash and every recorded input hash must equal this record; the manifest's protocol_sha256 and json_hash(code_sha256) must equal the recorded hashes."
+}

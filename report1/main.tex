@@ -1,0 +1,489 @@
+\documentclass[conference,a4paper]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing}
+
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\E}{\operatorname{\mathbb{E}}}
+
+% Starts a new row of author blocks (gives a balanced 2 x 2 layout for four authors).
+\makeatletter
+\newcommand{\linebreakand}{%
+  \end{@IEEEauthorhalign}
+  \hfill\mbox{}\par
+  \mbox{}\hfill\begin{@IEEEauthorhalign}
+}
+\makeatother
+
+\begin{document}
+
+\title{Output-Covariance Feedback: Fine-Tuning Pretrained Convolutional Networks without Backpropagation}
+
+\author{
+\IEEEauthorblockN{Rishit Kapur (Team Leader)}
+\IEEEauthorblockA{\textit{Dept. of Computer Science} \\
+\textit{BITS Pilani, Dubai Campus}\\
+Dubai, UAE \\
+ID: 2023A7PS0278U}
+\and
+\IEEEauthorblockN{Yazish Wankadia}
+\IEEEauthorblockA{\textit{Dept. of Computer Science} \\
+\textit{BITS Pilani, Dubai Campus}\\
+Dubai, UAE \\
+ID: 2023A7PS0339U}
+}
+
+\maketitle
+
+\begin{abstract}
+Fine-tuning a pretrained network is an expensive operation, and typically must be performed through backpropagation that is not available or too expensive on the neuromorphic, in-memory, and physical hardware as well as on many edge devices. The backward pass is generally not performed in existing ``backpropagation-free'' learning rules, which were developed for learning from scratch only, but do not work well when the networks are trained with backpropagation and then fine-tuned. The only current solution is limited to fully connected layers and requires replacing the pretrained weights. Convolutional layers have no remedy at all. Our proposed rule is called output-covariance feedback (OCF), a fine-tuning rule that does not require backpropagation, where each hidden layer gets the output error directly using an online estimate of the covariance between the output and the activity of that hidden layer. OCF needs neither a backward pass nor weight transport, and it applies directly to convolutional layers without rebuilding the pretrained weights. We demonstrate that at a hidden layer that feeds a linear readout, the OCF feedback is equal to the readout weights multiplied by the activity covariance, so OCF is the backpropagated signal preconditioned by the activity covariance. We also describe a pre-registered evaluation. It fine-tunes CIFAR-100-pretrained convolutional networks on CIFAR-10 and SVHN and compares OCF with backpropagation and three other competitive approaches which do not involve backpropagation (DFA, Kolen--Pollack feedback and feedback-weight matching), using accuracy, macro precision, macro recall, macro F1 and macro AUC as metrics together with weight-displacement and robustness analyses.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Backpropagation-free learning, direct feedback alignment, fine-tuning, transfer learning, local learning rules, on-device learning
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+
+The standard way to get an accurate model for a new task with little data is to fine-tune a network pretrained on a large source task. The fine-tuning process involves a technique called backpropagation (BP)~\cite{rumelhart1986}. It then passes the output error backward through each layer, via the transpose of the weights from the forward pass, and causes all the layers to wait for the backward pass before updating, and saves in each layer the result of the forward pass to calculate the gradients.
+
+A large class of computing platforms are not well suited to these requirements. Neuromorphic and resistive in-memory accelerators support learning rules with local parallel updates, which do not need to wait for a backward pass~\cite{renh2025}. Edge devices need to adapt within limited memory and latency constraints~\cite{zhu2023} while physical neural networks do not have the input--output map of their layers available in differentiable form~\cite{momeni2023}. In all three platforms, a model that has been trained offline frequently needs to undergo adaptation to the new environment or to a new set of labels, but this is where BP is least available. This project fine-tunes a pretrained vision network without backpropagation.
+
+Many learning rules avoid BP. Instead of transposing the weights, this is done with fixed random matrices in the case of feedback alignment~\cite{lillicrap2016} and direct feedback alignment (DFA)~\cite{nokland2016}. Kolen--Pollack learning~\cite{kolen1994,akrout2019} differs from the above two approaches in that it learns the feedback weights. Error broadcast and decorrelation (EBD)~\cite{erdogan2025} sends the output error, and then it punishes the correlation between the output error and the activity of each layer. Forward-gradient~\cite{ren2023} and zeroth-order methods~\cite{malladi2023,zhang2024} are methods that estimate the gradient using only the forward passes. Each layer is trained independently with its own classifier in Mono-Forward~\cite{gong2025} and now local self-supervised rules catch up with self-supervised rules backpropagated over layers in~\cite{wu2026}. Almost all of these were developed and evaluated for training from scratch. Recently, Lee and Lee~\cite{lee2026} demonstrated that standard DFA cannot fine-tune BP-pretrained networks. They propose feedback-weight matching (FWM) which reconstructs the feedback matrices from the weights trained during the pretraining process, and re-initializes the network to match these feedback matrices. But FWM is only applicable to fully connected layers, modifies the pretrained weights, and is still outperformed by BP. In our own pilot study, EBD fine-tuning of BP-trained CNN features was 14--21 percentage points less accurate than training a new readout. Keeping the pretrained features matters for another reason too: fine-tuning that alters the features results in poorer generalization under distribution shift~\cite{kumar2022}.
+
+We suggest an output-covariance feedback (OCF). This work makes three contributions:
+\begin{enumerate}
+\item The output error is propagated back to each hidden layer using an online approximation of the covariance between the activity of the layer and the output from the network, which is called a backpropagation-free fine-tuning rule. OCF operates on a convolutional layer, retains the pretrained weights, and requires only the quantities of the layer, and a broadcast of the output and error.
+\item When the OCF is applied at a hidden layer (activations) feeding a linear readout, the OCF feedback is equal to the readout weights multiplied by the activity covariance. OCF is therefore the covariance-preconditioned version of the BP signal (Proposition~\ref{prop:cov}).
+\item A pre-registered evaluation protocol that compares OCF with BP and three state-of-the-art methods that do not use backpropagation, provided on pretrained backbones of varying strength, based on five classification metrics, as well as weight-displacement and robustness analyses.
+\end{enumerate}
+
+In Section~\ref{sec:lr} related works and the research gaps are reviewed. Section~\ref{sec:data} details the datasets, Section~\ref{sec:method} outlines the method, Section~\ref{sec:impl} provides the implementation details and Section~\ref{sec:metrics} provides details of the evaluation metrics.
+
+%=====================================================================
+\section{Literature Review}\label{sec:lr}
+%=====================================================================
+
+In this work, we outline and summarize recent efforts from ranked venues in four categories: (1) backpropagation-free credit assignment, (2) backpropagation-free fine-tuning of large models, (3) on-device and hardware learning, and (4) dynamics of fine-tuning.
+
+\begin{table*}[t]
+\caption{Summary of Recent Literature, Grouped by Theme}
+\label{tab:lr}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{2.8cm}}
+\toprule
+\textbf{Author(s), Year} & \textbf{Problem Addressed} & \textbf{Method / Approach} & \textbf{Dataset / Domain} & \textbf{Key Results} & \textbf{Limitations} \\
+\midrule
+\multicolumn{6}{l}{\textit{A. Backpropagation-free credit assignment}} \\
+Ren et al.~\cite{ren2023}, 2023 & Scaling backpropagation-free learning & Forward gradients with activity perturbation and many local greedy losses & MNIST, CIFAR-10, ImageNet & Matches BP on MNIST and CIFAR-10; best backpropagation-free result on ImageNet & Needs a local-loss architecture; training from scratch only \\
+Erdogan et al.~\cite{erdogan2025}, 2025 & Credit assignment without weight transport & Broadcast output error; layer losses penalize error--activity correlation (EBD) & Image classification benchmarks & Competitive with other error-broadcast methods & Training from scratch; fails to fine-tune BP-pretrained CNNs in our pilot \\
+Wu et al.~\cite{wu2026}, 2026 & Local vs.\ BP self-supervised learning & Layer-wise self-supervised losses with top-down feedback & CIFAR-10, STL-10, ImageNet & Best local rule matches BP self-supervised learning & Self-supervised; from scratch \\
+Lee \& Lee~\cite{lee2026}, 2026 & DFA cannot fine-tune BP-pretrained networks & Rebuild feedback from pretrained weights; re-initialize $\mathbf{W}=\bar{\mathbf{F}}\bar{\mathbf{F}}^{\top}$ (FWM) & CIFAR-100$\to$SVHN, ImageNette, STL-10; GLUE & 82.67\% vs.\ 74.70\% for DFA on CIFAR-100$\to$SVHN & Dense layers only; overwrites pretrained weights; trails BP \\
+\midrule
+\multicolumn{6}{l}{\textit{B. Backpropagation-free fine-tuning of large models}} \\
+Malladi et al.~\cite{malladi2023}, 2023 & Memory cost of fine-tuning language models & In-place zeroth-order SGD (MeZO) & Language models; NLP tasks & Within 1\% of fine-tuning on 7 of 11 tasks, using up to 12$\times$ less memory & Many forward passes; noisy, slow convergence \\
+Zhang et al.~\cite{zhang2024}, 2024 & Which zeroth-order optimizers suit fine-tuning & Benchmark of zeroth-order methods and fine-tuning schemes & Five LLM families, three task complexities & Identifies task alignment and forward gradients as key factors & Zeroth-order still trails first-order; LLM-specific \\
+\midrule
+\multicolumn{6}{l}{\textit{C. On-device and hardware learning}} \\
+Zhu et al.~\cite{zhu2023}, 2023 & Fine-tuning on edge devices & Compiled training graph with sparse backpropagation (PockEngine) & Microcontrollers, mobile CPU/GPU, Jetson & Up to 15$\times$ speed-up; LLaMA-2-7B at 550 tokens/s on Jetson AGX Orin & Still requires a backward pass \\
+Momeni et al.~\cite{momeni2023}, 2023 & Training physical networks without a model of the hardware & Model-free forward--forward local training (PhyLL) & Wave-based physical systems; vowel and image classification & Trains deep physical networks without knowledge of the physical layers & Local surrogate objective; small tasks; from scratch \\
+Ren et al.~\cite{renh2025}, 2025 & On-chip spiking-network training & Spiking DFA on a pipelined RRAM in-memory accelerator & Five neuromorphic datasets & $<$2\% accuracy loss; 1.1--10.5$\times$ faster, 1.37--2.1$\times$ less energy & Random feedback; training from scratch \\
+\midrule
+\multicolumn{6}{l}{\textit{D. Fine-tuning dynamics and feature distortion}} \\
+Trivedi et al.~\cite{trivedi2023}, 2023 & Safe, robust adaptation of pretrained models & Control feature distortion; modified linear probes against simplicity bias & Image classification under distribution shift & Better out-of-distribution generalization and safety & Assumes backpropagation \\
+Tomihari \& Sato~\cite{tomihari2024}, 2024 & Why linear probing then fine-tuning works & NTK analysis of LP-FT; head norm limits feature change & Language-model classification & Explains reduced feature distortion; calibration via temperature scaling & Assumes backpropagation \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+There are four gaps, shown in Table~\ref{tab:lr} in the area of research.
+\begin{itemize}
+\item[\textbf{G1}] Backpropagation-free rules are designed and evaluated for training from scratch, and standard DFA and EBD are not able to fine-tune BP-pretrained networks~\cite{lee2026}.
+\item[\textbf{G2}] The only fine-tuning remedy~\cite{lee2026} is only applicable to dense layers and replaces the pretrained weights. There is no existing method that fine-tunes the convolutional layers without backpropagation and retains the pretrained weights.
+\item[\textbf{G3}] Memory-efficient alternatives still rely on a backward graph~\cite{zhu2023}, or approximate gradients by running numerous noisy forward passes (see~\cite{malladi2023,zhang2024} for the latter).
+\item[\textbf{G4}] While limiting feature distortion has been studied for robust adaptation~\cite{trivedi2023,tomihari2024}, it remains unexplored for backpropagation-free rules where feature updates are different from gradients.
+\end{itemize}
+OCF acts directly on G1 and G2, avoids both limitations given in G3, and allows the analysis in G4.
+
+%=====================================================================
+\section{Dataset Description}\label{sec:data}
+%=====================================================================
+
+We use three public image-classification datasets (Table~\ref{tab:data}). Pretraining task is based on CIFAR-100~\cite{krizhevsky2009}. There are two target tasks: the primary target task is CIFAR-10~\cite{krizhevsky2009}, and the second target task is SVHN~\cite{netzer2011}, which reproduces the benchmark of~\cite{lee2026} so that we can compare directly with FWM.
+
+\begin{table}[t]
+\caption{Datasets}
+\label{tab:data}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Dataset} & \textbf{Role} & \textbf{Classes} & \textbf{Image size} & \textbf{Train / Test} \\
+\midrule
+CIFAR-100~\cite{krizhevsky2009} & Source & 100 & $32{\times}32{\times}3$ & 50{,}000 / 10{,}000 \\
+CIFAR-10~\cite{krizhevsky2009} & Target & 10 & $32{\times}32{\times}3$ & 50{,}000 / 10{,}000 \\
+SVHN~\cite{netzer2011} & Target & 10 & $32{\times}32{\times}3$ & 73{,}257 / 26{,}032 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Partitioning.} The official training images only are used in development. For CIFAR, they are split, stratified by class, into a training partition (40{,}000), a development partition (5{,}000) and a protected assessment partition (5{,}000). Fine-tuning subsets of $n$ images per class ($n=500$, plus $n=2000$ for the data-scale study) are sampled from the training partition, with each experimental cell using a different seed. A disjoint set of 1000 images per class is taken from the same partition and divided into a \emph{stopping half} (only for model selection purposes) and a \emph{scoring half} (only for reporting purposes). The assessment partition is assessed once (after all recipes have been locked), and no official test sets are used during development. The same is true for the SVHN data set.
+
+\textbf{Preprocessing.} Pixel values are scaled to $[0,1]$ and normalized per channel with the CIFAR-10 statistics (mean $(0.4914,0.4822,0.4465)$, standard deviation $(0.2470,0.2435,0.2616)$). No data augmentation is used during the fine-tuning process, so augmentation does not mix up the differences between methods.
+
+To investigate the effect of the strength of the pretrained representation, multiple CIFAR-100 backbones are trained (Table~\ref{tab:backbones}): BP networks trained for different durations (from 1.5k to 50k updates); networks with leaky-ReLU activations; networks pretrained with EBD~\cite{erdogan2025}; and a classic ResNet-20 network~\cite{he2016} is the strong baseline.
+
+\begin{table}[t]
+\caption{Pretrained CIFAR-100 Backbones}
+\label{tab:backbones}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lllcr@{}}
+\toprule
+\textbf{Backbone} & \textbf{Rule} & \textbf{Training} & \textbf{Activation} & \textbf{Acc. (\%)} \\
+\midrule
+BP-tiny & BP & 1.5k updates & ReLU & 16.4 \\
+BP-short & BP & 5k updates & ReLU & 26.0 \\
+BP (3 seeds) & BP & 25k updates & ReLU & 34.4--36.8 \\
+BP-long & BP & 50k updates & ReLU & 31.6 \\
+BP-leaky-0.1 & BP & 25k updates & Leaky, 0.1 & 36.8 \\
+BP-leaky-0.3 & BP & 25k updates & Leaky, 0.3 & 33.2 \\
+EBD (3 seeds) & EBD & 25k updates & ReLU & 14.6--16.6 \\
+ResNet-20 & BP & 160 epochs & ReLU & 67.8 \\
+\bottomrule
+\multicolumn{5}{@{}p{8.3cm}@{}}{\scriptsize Accuracy on CIFAR-100: CNNs on a 500-image development probe, ResNet-20 on a 5{,}000-image development split. Ranges cover the three seeds.}
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Methodology}\label{sec:method}
+%=====================================================================
+
+\subsection{Overview}
+
+Fig.~\ref{fig:arch} shows the proposed approach. A new readout is learned on the target task for a convolutional backbone pretrained on the source task. During fine tuning, there is no backward propagation of the error. Rather, the network output and error are sent to each layer and each hidden layer then adjusts based on an estimation of the covariance of its output with the network output.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >={Stealth[length=1.8mm]},
+  blk/.style={draw, rounded corners=2pt, minimum width=16mm, minimum height=10mm, align=center, inner sep=2pt},
+  trk/.style={draw, rounded corners=2pt, minimum width=16mm, minimum height=8mm, align=center, font=\scriptsize, fill=orange!15},
+  fwd/.style={->, thick},
+  err/.style={->, thick, red!70!black, dashed},
+  sta/.style={->, thick, gray!70, densely dotted}
+]
+\node[blk, fill=gray!10] (x) {Image\\$\mathbf{x}$};
+\node[blk, fill=blue!12, right=7mm of x] (c1) {Conv1\\$\mathbf{W}_1$};
+\node[blk, fill=blue!12, right=7mm of c1] (c2) {Conv2\\$\mathbf{W}_2$};
+\node[blk, fill=blue!12, right=7mm of c2] (c3) {Conv3\\$\mathbf{W}_3$};
+\node[blk, fill=blue!12, right=7mm of c3] (f3) {FC3\\$\mathbf{W}_4$};
+\node[blk, fill=green!15, right=7mm of f3] (ro) {Readout\\$\mathbf{W}_{\mathrm{out}}$};
+\node[draw, circle, inner sep=1.2pt, right=10mm of ro] (sub) {$-$};
+\node[above=6mm of sub, font=\scriptsize] (y) {target $\mathbf{y}$};
+
+\draw[fwd] (x) -- (c1);
+\draw[fwd] (c1) -- node[above, font=\scriptsize]{$\mathbf{h}_1$} (c2);
+\draw[fwd] (c2) -- node[above, font=\scriptsize]{$\mathbf{h}_2$} (c3);
+\draw[fwd] (c3) -- node[above, font=\scriptsize]{$\mathbf{h}_3$} (f3);
+\draw[fwd] (f3) -- node[above, font=\scriptsize]{$\mathbf{h}_4$} (ro);
+\draw[fwd] (ro) -- node[above, font=\scriptsize]{$\hat{\mathbf{y}}$} (sub);
+\draw[fwd] (y) -- (sub);
+
+\foreach \i/\n in {1/c1,2/c2,3/c3,4/f3}{
+  \node[trk, below=10mm of \n] (t\i) {$\mathbf{F}_{\i}=$\\$\Cov(\hat{\mathbf{y}},\mathbf{h}_{\i})$};
+}
+
+\coordinate (bus) at ($(t1.south)+(0,-6mm)$);
+\draw[thick, red!70!black, dashed] (sub.south) |- (bus);
+\foreach \i in {1,2,3,4}{
+  \draw[err] (t\i.south |- bus) -- (t\i.south);
+}
+\draw[err] (ro.south |- bus) -- node[right, font=\scriptsize, inner sep=1pt]{$\mathbf{e}\,\mathbf{h}_4^{\top}$} (ro.south);
+
+\foreach \i/\n in {1/c1,2/c2,3/c3,4/f3}{
+  \draw[err] ([xshift=3mm]t\i.north) -- node[right, font=\scriptsize, inner sep=1pt]{$\boldsymbol{\delta}_{\i}$} ([xshift=3mm]\n.south);
+  \draw[sta] ([xshift=-3mm]\n.south) -- ([xshift=-3mm]t\i.north);
+}
+
+\node[font=\scriptsize, red!70!black, below=0.5mm] at ($(t2.south |- bus)!0.5!(t3.south |- bus)$) {broadcast: output $\hat{\mathbf{y}}$ and error $\mathbf{e}=\hat{\mathbf{y}}-\mathbf{y}$};
+
+\draw[decorate, decoration={brace, amplitude=4pt, raise=3pt}] (c1.north west) -- node[above=7pt, font=\scriptsize]{backbone pretrained on CIFAR-100 (source task)} (f3.north east);
+\draw[decorate, decoration={brace, amplitude=4pt, raise=3pt}] (ro.north west) -- node[above=7pt, font=\scriptsize]{new head} (ro.north east);
+
+\coordinate (leg) at ($(x.west |- bus)+(0,-9mm)$);
+\draw[fwd] (leg) -- ++(6mm,0) node[right, font=\scriptsize]{forward pass};
+\draw[err] ($(leg)+(32mm,0)$) -- ++(6mm,0) node[right, font=\scriptsize]{broadcast learning signal (no backward pass)};
+\draw[sta] ($(leg)+(98mm,0)$) -- ++(6mm,0) node[right, font=\scriptsize]{activity statistics used to track $\mathbf{F}_k$};
+\end{tikzpicture}
+\caption{Proposed architecture for fine tuning OCF. The convolutional backbone is pretrained using CIFAR-100 data and an additional readout is attached to the top for the target task. The output $\hat{\mathbf{y}}$ and the error $\mathbf{e}$ is broadcasted across all the layers. The covariance between the output and the activity $\mathbf{h}_k$ of the $k$-th hidden layer $\mathbf{F}_k$ is kept online (Eq.~\eqref{eq:ema}) and weights are updated using the local signal $\boldsymbol{\delta}_k$ (Eq.~\eqref{eq:ocf}). The local delta rule is used for the readout. Average pooling after Conv1 and Conv2 is not depicted.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Network and Notation}
+
+The backbone has three convolutional layers (Conv1: $3{\to}128$ channels, $5{\times}5$; Conv2: $128{\to}64$, $5{\times}5$, each followed by $2{\times}2$ average pooling; Conv3: $64{\to}64$, $2{\times}2$, stride 2), a fully connected layer FC3 ($1024{\to}1024$), and a linear readout to $C$ classes. For hidden layer $k\in\{1,\dots,L\}$ with $L=4$,
+\begin{equation}
+\mathbf{u}_k=\mathbf{W}_k\ast\mathbf{h}_{k-1},\qquad \mathbf{h}_k=\phi(\mathbf{u}_k),
+\label{eq:forward}
+\end{equation}
+The input image is denoted as $\mathbf{h}_0=\mathbf{x}$, $\ast$ represents convolution (or the matrix multiplication in FC3), $\mathbf{u}_k$ is pre-activation and $\phi$ means ReLU (or leaky ReLU). The readout and error are
+\begin{equation}
+\hat{\mathbf{y}}=\mathbf{W}_{\mathrm{out}}\mathbf{h}_L,\qquad \mathbf{e}=\hat{\mathbf{y}}-\mathbf{y},\qquad \mathcal{L}=\tfrac{1}{C}\lVert\mathbf{e}\rVert_2^2,
+\label{eq:readout}
+\end{equation}
+Here $\mathbf{y}\in\{0,1\}^C$ is the one-hot target and $\mathcal{L}$ the mean-squared-error loss.
+
+The two approaches presented (backpropagation and direct feedback alignment) have the following characteristics:
+
+In BP, for every layer $k$ the update is done to $\mathbf{W}_k$ using the gradient of the cost function $\nabla_{\mathbf{W}_k}\mathcal{L}\propto\boldsymbol{\delta}_k\mathbf{h}_{k-1}^{\top}$, with
+\begin{equation}
+\boldsymbol{\delta}^{\mathrm{BP}}_k=\big(\mathbf{J}_k^{\top}\mathbf{e}\big)\odot\phi'(\mathbf{u}_k),\qquad \mathbf{J}_k=\frac{\partial\hat{\mathbf{y}}}{\partial\mathbf{h}_k},
+\label{eq:bp}
+\end{equation}
+and $\odot$ is the element-wise product. The $\mathbf{e}$ is propagated backwards, layer-wise, through all layers downstream of layer $k$ (between $k$ and the output layer), with the weights being transposed. DFA~\cite{nokland2016} on the other hand, considers a fixed random matrix $\mathbf{B}_k$:
+\begin{equation}
+\boldsymbol{\delta}^{\mathrm{DFA}}_k=\big(\mathbf{B}_k^{\top}\mathbf{e}\big)\odot\phi'(\mathbf{u}_k).
+\label{eq:dfa}
+\end{equation}
+
+\subsection{Output-Covariance Feedback}
+
+OCF is based on the centered covariance between the output of the network and the activity of layer $k$ rather than using $\mathbf{J}_k$.
+\begin{equation}
+\mathbf{F}_k=\Cov(\hat{\mathbf{y}},\mathbf{h}_k)=\E\big[(\hat{\mathbf{y}}-\boldsymbol{\mu}_{\hat{y}})(\mathbf{h}_k-\boldsymbol{\mu}_k)^{\top}\big]\in\mathbb{R}^{C\times d_k},
+\label{eq:cov}
+\end{equation}
+where $d_k$ represents the size of k-th layer and $\boldsymbol{\mu}_{\hat{y}}$, $\boldsymbol{\mu}_k$ are means. At the beginning of fine-tuning, the matrix $\mathbf{F}_k$ in Eq.~\eqref{eq:cov} is initialized from the training data, and is then updated with an exponential moving average (EMA) of decay $\rho$. To consider a minibatch of $B$ examples, and output $\hat{\mathbf{Y}}\in\mathbb{R}^{B\times C}$, and activities $\mathbf{H}_k\in\mathbb{R}^{B\times d_k}$,
+\begin{equation}
+\begin{aligned}
+\mathbf{M}_k&\leftarrow\rho\,\mathbf{M}_k+(1-\rho)\,\tfrac{1}{B}\hat{\mathbf{Y}}^{\top}\mathbf{H}_k,\\
+\boldsymbol{\mu}_{\hat{y}}&\leftarrow\rho\,\boldsymbol{\mu}_{\hat{y}}+(1-\rho)\,\overline{\hat{\mathbf{y}}},\qquad
+\boldsymbol{\mu}_k\leftarrow\rho\,\boldsymbol{\mu}_k+(1-\rho)\,\overline{\mathbf{h}}_k,\\
+\mathbf{F}_k&=\mathbf{M}_k-\boldsymbol{\mu}_{\hat{y}}\boldsymbol{\mu}_k^{\top},
+\end{aligned}
+\label{eq:ema}
+\end{equation}
+The minibatch means are denoted by overbars. The local learning signal, and the weight gradients are then:
+\begin{equation}
+\begin{aligned}
+\boldsymbol{\delta}^{\mathrm{OCF}}_k&=\lambda\,\big(\mathbf{F}_k^{\top}\mathbf{e}\big)\odot\phi'(\mathbf{u}_k),\qquad
+\nabla_k=\tfrac{1}{B}\textstyle\sum_{b}\boldsymbol{\delta}^{(b)}_k\mathbf{h}^{(b)\top}_{k-1},\\
+\nabla_{\mathrm{out}}&=\tfrac{1}{B}\textstyle\sum_{b}\mathbf{e}^{(b)}\mathbf{h}^{(b)\top}_{L},
+\end{aligned}
+\label{eq:ocf}
+\end{equation}
+Here, $\lambda$ is a fixed broadcast coefficient and examples are indexed by $b$. In a convolutional layer, $\nabla_k$ is just the correlation between the activity coming in and the masked signal, which can be computed by convolution. The gradients are sent to the Adam optimizer~\cite{kingma2015}. For each layer, only the activity that comes into that layer and the activity that flows out of that layer, and the broadcast $\hat{\mathbf{y}}$ and $\mathbf{e}$, are used; no downstream weights, no derivatives, no weight transport and no injected noise are needed. Algorithm~\ref{alg:ocf} summarizes the procedure.
+
+\begin{algorithm}[t]
+\caption{OCF fine-tuning}\label{alg:ocf}
+\begin{algorithmic}[1]
+\Require the pretrained weight set $\{\mathbf{W}_k\}$, the target data $\mathcal{D}$, learning rate $\eta$, decay $\rho$ and coefficient $\lambda$
+\State Get a fresh readout $\mathbf{W}_{\mathrm{out}}$ and train it on its own for $E_0$ epochs (linear probe)
+\State Initialize $\mathbf{M}_k$, $\boldsymbol{\mu}_{\hat{y}}$ and $\boldsymbol{\mu}_k$ from $\mathcal{D}$ at the warmed model
+\For{epoch $t=1,\dots,E$}
+  \For{each minibatch $(\mathbf{X},\mathbf{Y})\subset\mathcal{D}$}
+    \State Forward pass, Eqs.~\eqref{eq:forward}--\eqref{eq:readout}
+    \State Send $\hat{\mathbf{Y}}$ and $\mathbf{E}=\hat{\mathbf{Y}}-\mathbf{Y}$ to every layer
+    \State Update $\mathbf{F}_k$ with Eq.~\eqref{eq:ema}
+    \State Calculate $\boldsymbol{\delta}^{\mathrm{OCF}}_k$, $\nabla_k$ and $\nabla_{\mathrm{out}}$ according to Eq.~\eqref{eq:ocf}
+    \State Update all $\mathbf{W}_k$ and $\mathbf{W}_{\mathrm{out}}$ using Adam
+  \EndFor
+  \State Evaluate on the stopping half and keep the best epoch
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Covariance Interpretation}
+The next result links OCF to BP exactly at the last hidden layer.
+
+\newtheorem{proposition}{Proposition}
+\begin{proposition}\label{prop:cov}
+When the readout is linear, namely, $\hat{\mathbf{y}} = \mathbf{W}_{\mathrm{out}}\mathbf{h}_L + \mathbf{c}$, then
+\begin{equation}
+\mathbf{F}_L=\Cov(\hat{\mathbf{y}},\mathbf{h}_L)=\mathbf{W}_{\mathrm{out}}\boldsymbol{\Sigma}_L,\qquad
+\mathbf{F}_L^{\top}\mathbf{e}=\boldsymbol{\Sigma}_L\big(\mathbf{W}_{\mathrm{out}}^{\top}\mathbf{e}\big),
+\label{eq:prop}
+\end{equation}
+In which $\boldsymbol{\Sigma}_L=\Cov(\mathbf{h}_L)$ is symmetric positive semidefinite.
+\end{proposition}
+\begin{IEEEproof}
+The latter is a consequence of symmetry of $\boldsymbol{\Sigma}_L$ and the former is a consequence of the fact that $\Cov(\mathbf{W}_{\mathrm{out}}\mathbf{h}_L+\mathbf{c},\mathbf{h}_L)=\mathbf{W}_{\mathrm{out}}\Cov(\mathbf{h}_L+\mathbf{c},\mathbf{h}_L)=\mathbf{W}_{\mathrm{out}}\E\big[(\mathbf{h}_L-\boldsymbol{\mu}_L)(\mathbf{h}_L-\boldsymbol{\mu}_L)^{\top}\big]=\mathbf{W}_{\mathrm{out}}\boldsymbol{\Sigma}_L$.
+\end{IEEEproof}
+
+Since $\mathbf{J}_L=\mathbf{W}_{\mathrm{out}}$, Eq.~\eqref{eq:prop} shows that at the last hidden layer, the OCF signal is the same as the BP signal of Eq.~\eqref{eq:bp} preconditioned by the activity covariance. For deeper layers there is no exact identity, but for Gaussian activity Stein's lemma~\cite{stein1981} does have the following.
+\begin{equation}
+\Cov(\hat{\mathbf{y}},\mathbf{h}_k)=\E[\mathbf{J}_k]\,\boldsymbol{\Sigma}_k,
+\label{eq:stein}
+\end{equation}
+By way of Eq.~\eqref{eq:stein} OCF approximates the example-averaged BP signal, preconditioned by $\boldsymbol{\Sigma}_k=\Cov(\mathbf{h}_k)$. This is the opposite of whitening, favoring directions of the pretrained representation that have high variance.
+
+\subsection{Comparison Methods}
+
+OCF is compared to (1) BP (Eq.~\eqref{eq:bp}), (2) three state-of-the-art methods which are backpropagation free, (3) and a baseline using local-loss (Table~\ref{tab:methods}). All share the same backbones, data, readout warm up and optimizer. DFA follows Eq.~\eqref{eq:dfa}. Direct Kolen--Pollack feedback~\cite{kolen1994,akrout2019} also broadcasts the error through matrices $\mathbf{B}_k$; however, unlike the above, the matrices are updated after each minibatch with the update $\mathbf{B}_k\leftarrow\gamma\mathbf{B}_k-(1-\gamma)\tfrac{1}{B}\mathbf{E}^{\top}\mathbf{H}_k$. FWM~\cite{lee2026} is evaluated on its own fully connected benchmark, since it cannot handle convolutional layers. In local-loss training~\cite{gong2025} a linear classifier $\mathbf{G}_k$ is used at each hidden layer and only the error of its respective layer is used to update the layer. It also substitutes Kolen--Pollack feedback in case our implementation fails a from-scratch validity check. Training only the new readout (linear probing) is used as a reference. To isolate credit assignment in the convolutional layers, a controlled variant is added, in which all training methods are applied with the same training procedure for FC3, and the only difference is the credit assigned to the convolutional layers.
+
+\begin{table}[t]
+\caption{Methods Compared}
+\label{tab:methods}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.55cm}>{\raggedright\arraybackslash}p{2.3cm}ccc@{}}
+\toprule
+\textbf{Method} & \textbf{Feedback to layer $k$} & \textbf{BP-free} & \textbf{Conv.} & \textbf{Keeps $\mathbf{W}^0$} \\
+\midrule
+Backpropagation~\cite{rumelhart1986} & $\mathbf{J}_k^{\top}\mathbf{e}$, exact & $\times$ & \checkmark & \checkmark \\
+DFA~\cite{nokland2016} & $\mathbf{B}_k^{\top}\mathbf{e}$, fixed random & \checkmark & \checkmark & \checkmark \\
+Kolen--Pollack~\cite{kolen1994,akrout2019} & $\mathbf{B}_k^{\top}\mathbf{e}$, learned & \checkmark & \checkmark & \checkmark \\
+FWM~\cite{lee2026} & from decomposition of $\mathbf{W}^0$ & \checkmark & $\times$ & $\times$ \\
+Local losses~\cite{gong2025} & $\mathbf{G}_k^{\top}\mathbf{e}_k$, own classifier's error & \checkmark & \checkmark & \checkmark \\
+\textbf{OCF (proposed)} & $\mathbf{F}_k^{\top}\mathbf{e}$, tracked online & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Novelty}
+
+OCF is different from the existing backpropagation-free rules in the following three ways. Its feedback is not random like DFA, nor learned by an extra rule like Kolen--Pollack learning, but it is a statistic of the activity of the network and its output, which is available at every layer. Unlike FWM~\cite{lee2026}, it needs no dense layers and no reconstruction of the pretrained weights, and it is exactly characterized (Proposition~\ref{prop:cov}). The third difference is from its predecessor EBD~\cite{erdogan2025}, where there is also the label term $\Cov(\mathbf{y},\mathbf{h}_k)$ which is omitted in our OCF. Furthermore, in our pilot measurements, this term was negatively aligned with the task gradient in three of the four hidden layers, which is why it hurts the performance of EBD on pretrained features, while OCF, which omits it, can adapt them.
+
+%=====================================================================
+\section{Implementation Details}\label{sec:impl}
+%=====================================================================
+
+\textbf{Hardware.} All experiments are run on a single workstation equipped with an NVIDIA GeForce RTX 5070 GPU (12\,GB), an Intel Core i5-12400F CPU and 32\,GB of RAM and operating on Windows~11 Pro.
+
+\textbf{Software.} Python 3.12.10, PyTorch 2.14.0~\cite{paszke2019} with CUDA 13.0 and cuDNN 9.24, NumPy 2.5.2, and pytest. The learning rules, data partitioning, model selection and auditing are realized in a custom PyTorch library with 141 automated tests that include tests verifying Proposition~\ref{prop:cov} down to $10^{-14}$.
+
+The settings are listed under the name Training configuration in Table~\ref{tab:hyper}. The learning rate and stopping epoch are chosen for each method with the stopping half alone. All comparisons are performed on the scoring half; comparisons are performed by cell (backbone and target seed).
+
+\begin{table}[t]
+\caption{Training Configuration}
+\label{tab:hyper}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{4.9cm}@{}}
+\toprule
+\textbf{Setting} & \textbf{Value} \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{Source pretraining (CIFAR-100)}} \\
+Optimizer, learning rate & Adam, $10^{-4}$ \\
+Batch size, loss & 16; MSE on one-hot targets \\
+Precision, biases & float64; biases fixed at zero \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{Fine-tuning (target)}} \\
+Training images & 500 per class (2{,}000 in the data-scale study) \\
+Validation & 1{,}000 per class: stopping and scoring halves \\
+Batch size & 16 \\
+Readout warm-up & 30 epochs, Adam, $10^{-3}$ \\
+Adaptation & 40 epochs, Adam, no weight decay \\
+OCF decay $\rho$, coefficient $\lambda$ & 0.99, 0.1 \\
+Learning-rate grids & BP: $10^{-4}$--$3{\times}10^{-3}$; BP-free rules: $3{\times}10^{-6}$--$3{\times}10^{-4}$, half-decade steps \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Random seeds are set, cuDNN runs deterministically, and the protocol, learning-rate grids and results interpretation rules are documented before running each experiment, and then hashed with SHA-256 which leaves any change to them visible. All runs are re-evaluated by recomputing the reported metrics from saved predictions, and ensuring that the evaluation sets are disjoint.
+
+%=====================================================================
+\section{Evaluation Metrics}\label{sec:metrics}
+%=====================================================================
+
+We test on $N$ images from $C$ classes, and the predicted label of the $i$th image is $\arg\max_c\hat{y}_{ic}$. $\mathrm{TP}_c$, $\mathrm{FP}_c$ and $\mathrm{FN}_c$ are the numbers of images that are labeled $c$ and predicted as $c$, predicted as $c$ but labeled as some other label, and predicted as something other than $c$ but labeled as $c$, respectively. Five main metrics are reported. The accuracy is calculated across all images, the other 4 are calculated on a macro level across classes with equal weighting:
+\begin{align}
+\mathrm{Acc}&=\tfrac{1}{N}\textstyle\sum_{i=1}^{N}\mathbb{I}\big[\arg\max_c\hat{y}_{ic}=y_i\big], \label{eq:acc}\\
+\mathrm{P}&=\tfrac{1}{C}\textstyle\sum_{c=1}^{C}\tfrac{\mathrm{TP}_c}{\mathrm{TP}_c+\mathrm{FP}_c}, \label{eq:prec}\\
+\mathrm{R}&=\tfrac{1}{C}\textstyle\sum_{c=1}^{C}\tfrac{\mathrm{TP}_c}{\mathrm{TP}_c+\mathrm{FN}_c}, \label{eq:rec}\\
+\mathrm{F1}&=\tfrac{1}{C}\textstyle\sum_{c=1}^{C}\tfrac{2\,\mathrm{P}_c\mathrm{R}_c}{\mathrm{P}_c+\mathrm{R}_c}, \label{eq:f1}\\
+\mathrm{AUC}&=\tfrac{1}{C}\textstyle\sum_{c=1}^{C}\mathrm{AUC}_c, \label{eq:auc}
+\end{align}
+The indicator $\mathbb{I}[\cdot]$ takes the value of 1 when the condition in the brackets is true, and 0 otherwise, and $\mathrm{P}_c, \mathrm{R}_c$ and $\mathrm{AUC}_c$ are the precision, recall and area under the ROC curve, respectively, for class $c$, as determined from the raw outputs $\hat{y}_{ic}$. The accuracy, macro precision, macro recall, macro F1 and macro AUC are represented by the equations \eqref{eq:acc}, \eqref{eq:prec}, \eqref{eq:rec}, \eqref{eq:f1} and \eqref{eq:auc} respectively.
+
+The analysis has four secondary measures. The \emph{relative weight displacement} of layer $k$,
+\begin{equation}
+D_k=\lVert\mathbf{W}_k-\mathbf{W}_k^{0}\rVert_F\,/\,\lVert\mathbf{W}_k^{0}\rVert_F,
+\label{eq:disp}
+\end{equation}
+defined by Eq.~\eqref{eq:disp}, measures how far fine-tuning moves the pretrained weights $\mathbf{W}_k^0$, where $\lVert\cdot\rVert_F$ is the Frobenius norm; for each hidden layer, it is calculated at the selected checkpoint. To evaluate the robustness of the model, the accuracy is calculated for common image corruptions with 5 levels of severity~\cite{hendrycks2019} designed to probe whether preserving pretrained features helps to achieve higher accuracy under distribution shift (gap G4). Training cost is reported both in terms of wall-clock time, and peak GPU memory. In order to differentiate the optimization and generalization, the MSE of the training set, defined in equation~\eqref{eq:readout} is also tracked, and it is written next to the validation accuracy.
+
+%=====================================================================
+\section{Conclusion and Work Plan}
+%=====================================================================
+
+This report outlined the problem of fine-tuning off-the-shelf networks without backpropagation, compared the latest developments in the field and introduced OCF with its theoretical description and evaluation protocol. Report~2 will show the comparison between OCF and BP, DFA, Kolen--Pollack feedback, FWM and local-loss training on CIFAR-100$\to$CIFAR-10 and CIFAR-100$\to$SVHN; the weight-displacement, data-scale and robustness studies; and the final evaluation on the held-out assessment partition.
+
+%=====================================================================
+\begin{thebibliography}{00}
+
+\bibitem{rumelhart1986} D. E. Rumelhart, G. E. Hinton, and R. J. Williams, ``Learning representations by back-propagating errors,'' \textit{Nature}, vol. 323, no. 6088, pp. 533--536, 1986.
+
+\bibitem{renh2025} H. Ren \textit{et al.}, ``When pipelined in-memory accelerators meet spiking direct feedback alignment: A co-design for neuromorphic edge computing,'' in \textit{Proc. IEEE/ACM Int. Conf. Comput.-Aided Des. (ICCAD)}, 2025.
+
+\bibitem{zhu2023} L. Zhu \textit{et al.}, ``PockEngine: Sparse and efficient fine-tuning in a pocket,'' in \textit{Proc. IEEE/ACM Int. Symp. Microarchitecture (MICRO)}, 2023.
+
+\bibitem{momeni2023} A. Momeni, B. Rahmani, M. Mall{\'e}jac, P. del Hougne, and R. Fleury, ``Backpropagation-free training of deep physical neural networks,'' \textit{Science}, vol. 382, pp. 1297--1303, 2023.
+
+\bibitem{lillicrap2016} T. P. Lillicrap, D. Cownden, D. B. Tweed, and C. J. Akerman, ``Random synaptic feedback weights support error backpropagation for deep learning,'' \textit{Nat. Commun.}, vol. 7, Art. no. 13276, 2016.
+
+\bibitem{nokland2016} A. N{\o}kland, ``Direct feedback alignment provides learning in deep neural networks,'' in \textit{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2016, pp. 1037--1045.
+
+\bibitem{kolen1994} J. F. Kolen and J. B. Pollack, ``Backpropagation without weight transport,'' in \textit{Proc. IEEE Int. Conf. Neural Netw. (ICNN)}, 1994.
+
+\bibitem{akrout2019} M. Akrout, C. Wilson, P. C. Humphreys, T. Lillicrap, and D. Tweed, ``Deep learning without weight transport,'' in \textit{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2019.
+
+\bibitem{erdogan2025} M. Erdogan, C. Pehlevan, and A. T. Erdogan, ``Error broadcast and decorrelation as a potential artificial and natural learning mechanism,'' in \textit{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2025.
+
+\bibitem{ren2023} M. Ren, S. Kornblith, R. Liao, and G. Hinton, ``Scaling forward gradient with local losses,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2023.
+
+\bibitem{malladi2023} S. Malladi \textit{et al.}, ``Fine-tuning language models with just forward passes,'' in \textit{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2023.
+
+\bibitem{zhang2024} Y. Zhang \textit{et al.}, ``Revisiting zeroth-order optimization for memory-efficient LLM fine-tuning: A benchmark,'' in \textit{Proc. Int. Conf. Mach. Learn. (ICML)}, PMLR vol. 235, 2024.
+
+\bibitem{gong2025} J. Gong, B. Li, and W. Abdulla, ``Mono-Forward: Revisiting forward-forward through objective--locality decomposition,'' arXiv:2501.09238, 2025.
+
+\bibitem{wu2026} Z. Wu, A. Delrocq, W. Gerstner, and G. Bellec, ``Can local learning match self-supervised backpropagation?'' in \textit{Proc. Int. Conf. Mach. Learn. (ICML)}, 2026.
+
+\bibitem{lee2026} Y. Lee and S. Lee, ``Enabling fine-tuning of direct feedback alignment via feedback-weight matching,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2026.
+
+\bibitem{kumar2022} A. Kumar, A. Raghunathan, R. Jones, T. Ma, and P. Liang, ``Fine-tuning can distort pretrained features and underperform out-of-distribution,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2022.
+
+\bibitem{trivedi2023} P. Trivedi, D. Koutra, and J. J. Thiagarajan, ``A closer look at model adaptation using feature distortion and simplicity bias,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2023.
+
+\bibitem{tomihari2024} A. Tomihari and I. Sato, ``Understanding linear probing then fine-tuning language models from NTK perspective,'' in \textit{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2024.
+
+\bibitem{krizhevsky2009} A. Krizhevsky, ``Learning multiple layers of features from tiny images,'' Univ. Toronto, Toronto, ON, Canada, Tech. Rep., 2009.
+
+\bibitem{netzer2011} Y. Netzer, T. Wang, A. Coates, A. Bissacco, B. Wu, and A. Y. Ng, ``Reading digits in natural images with unsupervised feature learning,'' in \textit{Proc. NIPS Workshop Deep Learn. Unsupervised Feature Learn.}, 2011.
+
+\bibitem{he2016} K. He, X. Zhang, S. Ren, and J. Sun, ``Deep residual learning for image recognition,'' in \textit{Proc. IEEE Conf. Comput. Vis. Pattern Recognit. (CVPR)}, 2016, pp. 770--778.
+
+\bibitem{kingma2015} D. P. Kingma and J. Ba, ``Adam: A method for stochastic optimization,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2015.
+
+\bibitem{stein1981} C. M. Stein, ``Estimation of the mean of a multivariate normal distribution,'' \textit{Ann. Statist.}, vol. 9, no. 6, pp. 1135--1151, 1981.
+
+\bibitem{paszke2019} A. Paszke \textit{et al.}, ``PyTorch: An imperative style, high-performance deep learning library,'' in \textit{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2019, pp. 8024--8035.
+
+\bibitem{hendrycks2019} D. Hendrycks and T. Dietterich, ``Benchmarking neural network robustness to common corruptions and perturbations,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2019.
+
+\end{thebibliography}
+
+\end{document}

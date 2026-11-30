@@ -1,0 +1,138 @@
+{
+  "protocol": "docs/E2B_PROTOCOL_20261123.md",
+  "backbones": {
+    "bp_strong_s1": {
+      "run": "runs/ctl_bp_fc3_strong_relu_20261124",
+      "source_development_accuracy": 0.6102,
+      "anchor_scoring": 0.6276,
+      "failed_arms": []
+    },
+    "bp_strong_s2": {
+      "run": "runs/ctl_bp_fc3_strong_relu_20261124",
+      "source_development_accuracy": 0.6064,
+      "anchor_scoring": 0.6326,
+      "failed_arms": []
+    },
+    "bp_strong_s3": {
+      "run": "runs/ctl_bp_fc3_strong_relu_20261124",
+      "source_development_accuracy": 0.6086,
+      "anchor_scoring": 0.6316,
+      "failed_arms": []
+    },
+    "bp_strong_leaky01_s1": {
+      "run": "runs/ctl_bp_fc3_strong_leaky01_20261124",
+      "source_development_accuracy": 0.617,
+      "anchor_scoring": 0.6398,
+      "failed_arms": []
+    }
+  },
+  "selections": {
+    "bp_strong_s1": {
+      "BP fc3 only": {
+        "arm": "bp_fc3_3e-4",
+        "checkpoint": "runs/ctl_bp_fc3_strong_relu_20261124/cells/bp_strong_s1_pc500_t54/checkpoints/bp_fc3_3e-4/selected.pt",
+        "target_dataset": "cifar10",
+        "rate": 0.0003,
+        "epoch": 34,
+        "stopping": 0.7246,
+        "scoring": 0.7016,
+        "grid_edge": true,
+        "metrics": {
+          "accuracy": 0.7016,
+          "macro_precision": 0.7012050254392486,
+          "macro_recall": 0.7016,
+          "macro_f1": 0.7008382551361817,
+          "macro_auc": 0.9302168
+        },
+        "reevaluation_prediction_differences": 0,
+        "displacement": {
+          "conv1": 0.0,
+          "conv2": 0.0,
+          "conv3": 0.0,
+          "fc3": 0.3374795913696289
+        }
+      }
+    },
+    "bp_strong_s2": {
+      "BP fc3 only": {
+        "arm": "bp_fc3_3e-4",
+        "checkpoint": "runs/ctl_bp_fc3_strong_relu_20261124/cells/bp_strong_s2_pc500_t54/checkpoints/bp_fc3_3e-4/selected.pt",
+        "target_dataset": "cifar10",
+        "rate": 0.0003,
+        "epoch": 38,
+        "stopping": 0.7342,
+        "scoring": 0.7158,
+        "grid_edge": true,
+        "metrics": {
+          "accuracy": 0.7158,
+          "macro_precision": 0.7189197320248679,
+          "macro_recall": 0.7158,
+          "macro_f1": 0.7169316080354556,
+          "macro_auc": 0.9337220666666667
+        },
+        "reevaluation_prediction_differences": 0,
+        "displacement": {
+          "conv1": 0.0,
+          "conv2": 0.0,
+          "conv3": 0.0,
+          "fc3": 0.3629218637943268
+        }
+      }
+    },
+    "bp_strong_s3": {
+      "BP fc3 only": {
+        "arm": "bp_fc3_3e-4",
+        "checkpoint": "runs/ctl_bp_fc3_strong_relu_20261124/cells/bp_strong_s3_pc500_t54/checkpoints/bp_fc3_3e-4/selected.pt",
+        "target_dataset": "cifar10",
+        "rate": 0.0003,
+        "epoch": 40,
+        "stopping": 0.7346,
+        "scoring": 0.7234,
+        "grid_edge": true,
+        "metrics": {
+          "accuracy": 0.7234,
+          "macro_precision": 0.7222893981414126,
+          "macro_recall": 0.7234,
+          "macro_f1": 0.7222339172268925,
+          "macro_auc": 0.9341464
+        },
+        "reevaluation_prediction_differences": 0,
+        "displacement": {
+          "conv1": 0.0,
+          "conv2": 0.0,
+          "conv3": 0.0,
+          "fc3": 0.364675909280777
+        }
+      }
+    },
+    "bp_strong_leaky01_s1": {
+      "BP fc3 only": {
+        "arm": "bp_fc3_3e-4",
+        "checkpoint": "runs/ctl_bp_fc3_strong_leaky01_20261124/cells/bp_strong_leaky01_s1_pc500_t54/checkpoints/bp_fc3_3e-4/selected.pt",
+        "target_dataset": "cifar10",
+        "rate": 0.0003,
+        "epoch": 34,
+        "stopping": 0.725,
+        "scoring": 0.708,
+        "grid_edge": true,
+        "metrics": {
+          "accuracy": 0.708,
+          "macro_precision": 0.7083335368882875,
+          "macro_recall": 0.708,
+          "macro_f1": 0.7076807812362724,
+          "macro_auc": 0.9276200444444445
+        },
+        "reevaluation_prediction_differences": 0,
+        "displacement": {
+          "conv1": 0.0,
+          "conv2": 0.0,
+          "conv3": 0.0,
+          "fc3": 0.3648759126663208
+        }
+      }
+    }
+  },
+  "readings": {},
+  "strong_relu_pooled": {},
+  "c3_reading": null
+}

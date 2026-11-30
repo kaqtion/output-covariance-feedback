@@ -1,0 +1,156 @@
+{
+  "schema": 1,
+  "target_dataset": "cifar10",
+  "batch_size": 16,
+  "head_warmup": {
+    "epochs": 30,
+    "learning_rate": 0.001
+  },
+  "weight_decay": 1e-05,
+  "hidden_coefficient": 0.1,
+  "ocf_decay": 0.99,
+  "dkp_decay": 0.99,
+  "restore_correlation_decay": 0.99,
+  "readout_covariance_coefficient": 2e-09,
+  "alignment_batches": 4,
+  "alignment_batch_size": 64,
+  "activity_examples": 500,
+  "threads": 2,
+  "purpose": "Training-only calibration of the anchor-penalty strength, 18 September 2026, for stage B of the BP control screen. One EBD cell at the selected convolutional rate 1e-3, 10 epochs. Restraint ratio = conv2's endpoint distance from the pretrained weights at epoch 10 divided by the unpenalized run's (runs/bp_conv_rate_extension_20260918). Mild = ratio in [0.50, 0.85] closest to 0.70, ties to the smaller strength; substantial = ratio at most 0.45 closest to 0.30, ties to the larger. Every candidate's ratio is reported. If a band is empty the grid is extended by a factor of ten, at most twice, documented. Only training-side quantities are inspected here; validation halves are not used to choose the strengths.",
+  "subset_per_class": [
+    500
+  ],
+  "target_seeds": [
+    43
+  ],
+  "epochs": 10,
+  "evaluation_epochs": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10
+  ],
+  "trajectory_alignment_epochs": [],
+  "health_diagnostics": true,
+  "step_diagnostics_every": 25,
+  "training_evaluation": true,
+  "validation": {
+    "per_class": 1000,
+    "seed": "regime-check-validation-v1"
+  },
+  "arms": [
+    {
+      "name": "bp_conv1e-3_anchor1e-4",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 10,
+      "weight_decay": 0.0,
+      "layer_learning_rates": {
+        "conv1": 0.001,
+        "conv2": 0.001,
+        "conv3": 0.001
+      },
+      "anchor_penalty": {
+        "layers": [
+          "conv1",
+          "conv2",
+          "conv3"
+        ],
+        "strength": 0.0001
+      }
+    },
+    {
+      "name": "bp_conv1e-3_anchor1e-3",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 10,
+      "weight_decay": 0.0,
+      "layer_learning_rates": {
+        "conv1": 0.001,
+        "conv2": 0.001,
+        "conv3": 0.001
+      },
+      "anchor_penalty": {
+        "layers": [
+          "conv1",
+          "conv2",
+          "conv3"
+        ],
+        "strength": 0.001
+      }
+    },
+    {
+      "name": "bp_conv1e-3_anchor1e-2",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 10,
+      "weight_decay": 0.0,
+      "layer_learning_rates": {
+        "conv1": 0.001,
+        "conv2": 0.001,
+        "conv3": 0.001
+      },
+      "anchor_penalty": {
+        "layers": [
+          "conv1",
+          "conv2",
+          "conv3"
+        ],
+        "strength": 0.01
+      }
+    },
+    {
+      "name": "bp_conv1e-3_anchor1e-1",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 10,
+      "weight_decay": 0.0,
+      "layer_learning_rates": {
+        "conv1": 0.001,
+        "conv2": 0.001,
+        "conv3": 0.001
+      },
+      "anchor_penalty": {
+        "layers": [
+          "conv1",
+          "conv2",
+          "conv3"
+        ],
+        "strength": 0.1
+      }
+    },
+    {
+      "name": "bp_conv1e-3_anchor1",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 10,
+      "weight_decay": 0.0,
+      "layer_learning_rates": {
+        "conv1": 0.001,
+        "conv2": 0.001,
+        "conv3": 0.001
+      },
+      "anchor_penalty": {
+        "layers": [
+          "conv1",
+          "conv2",
+          "conv3"
+        ],
+        "strength": 1.0
+      }
+    }
+  ],
+  "interpretation": "Stated before running: selection is by mean stopping-half accuracy across the three EBD cells, and the comparison is against ocf_conv_bp_fc3_1e-4 from runs/ocf_conv_feedback_check_ebd_20260917 on the same cells. If rate tuning closes the gap, the earlier BP comparison was sensitive to how adaptation was distributed across layers. If a gap remains, stage B adds a normalized anchor penalty on conv1-conv3 at the selected rate, with two strengths fixed in a training-only smoke test. Selected recipes are then confirmed on fresh target cells. Exploratory throughout.",
+  "name": "bp_anchor_penalty_smoke_20260918",
+  "backbones": [
+    {
+      "name": "ebd_s1",
+      "method": "ebd",
+      "run": "runs/ebd_backbone_cifar100_s1",
+      "step": 25000,
+      "alignment": false
+    }
+  ]
+}

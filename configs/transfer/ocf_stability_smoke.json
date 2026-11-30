@@ -1,0 +1,119 @@
+{
+  "schema": 1,
+  "name": "ocf_stability_smoke",
+  "status": "smoke test of validation-split evaluation, cosine schedule, hidden weight-decay override, health diagnostics, resume and selection; not an experiment",
+  "target_dataset": "cifar10",
+  "backbones": [
+    {
+      "name": "bp_s1",
+      "method": "bp",
+      "run": "runs/bp_backbone_cifar100_s1",
+      "step": 25000,
+      "alignment": false
+    }
+  ],
+  "subset_per_class": [
+    20
+  ],
+  "target_seeds": [
+    1,
+    2
+  ],
+  "batch_size": 16,
+  "epochs": 4,
+  "evaluation_epochs": [
+    0,
+    2,
+    4
+  ],
+  "trajectory_alignment_epochs": [
+    0,
+    4
+  ],
+  "validation": {
+    "per_class": 20,
+    "seed": "ocf-stability-smoke"
+  },
+  "health_diagnostics": true,
+  "head_warmup": {
+    "epochs": 2,
+    "learning_rate": 0.001
+  },
+  "weight_decay": 1e-05,
+  "hidden_coefficient": 0.1,
+  "ocf_decay": 0.99,
+  "dkp_decay": 0.99,
+  "restore_correlation_decay": 0.99,
+  "readout_covariance_coefficient": 2e-09,
+  "alignment_batches": 1,
+  "alignment_batch_size": 16,
+  "activity_examples": 100,
+  "threads": 2,
+  "selection": {
+    "reference": "head_locked",
+    "candidates": [
+      "ocf_constant",
+      "ocf_no_hidden_decay",
+      "ocf_cosine",
+      "ocf_cosine_no_hidden_decay"
+    ],
+    "stopping_epochs": [
+      2,
+      4
+    ],
+    "max_failures": 1,
+    "tie_points": 0.25,
+    "mechanism": {
+      "treatment": "ocf_no_hidden_decay",
+      "control": "ocf_constant",
+      "epoch": 4,
+      "layer": "fc3",
+      "min_cells_lower": 2,
+      "min_mean_reduction": 0.2
+    }
+  },
+  "arms": [
+    {
+      "name": "head_locked",
+      "rule": "head",
+      "learning_rate": 0.0001,
+      "epochs": 2
+    },
+    {
+      "name": "ocf_constant",
+      "rule": "ocf",
+      "learning_rate": 0.0001,
+      "epochs": 4
+    },
+    {
+      "name": "ocf_no_hidden_decay",
+      "rule": "ocf",
+      "learning_rate": 0.0001,
+      "epochs": 4,
+      "hidden_weight_decay": 0.0
+    },
+    {
+      "name": "ocf_cosine",
+      "rule": "ocf",
+      "learning_rate": 0.0001,
+      "epochs": 4,
+      "lr_schedule": "cosine"
+    },
+    {
+      "name": "ocf_cosine_no_hidden_decay",
+      "rule": "ocf",
+      "learning_rate": 0.0001,
+      "epochs": 4,
+      "lr_schedule": "cosine",
+      "hidden_weight_decay": 0.0
+    },
+    {
+      "name": "bp_cosine_no_hidden_decay",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 4,
+      "lr_schedule": "cosine",
+      "hidden_weight_decay": 0.0
+    }
+  ]
+}

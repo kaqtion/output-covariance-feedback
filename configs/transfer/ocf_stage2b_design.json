@@ -1,0 +1,60 @@
+{
+  "schema": 1,
+  "name": "ocf_stage2b",
+  "purpose": "Design for the locked stage-2B protocol; scripts/select_stage2_recipes.py fills in locked recipes and applies the gate",
+  "target_dataset": "cifar10",
+  "backbones": {
+    "bp": [
+      {"name": "bp_s1", "method": "bp", "run": "runs/bp_backbone_cifar100_s1", "step": 25000},
+      {"name": "bp_s2", "method": "bp", "run": "runs/bp_backbone_cifar100_s2", "step": 25000},
+      {"name": "bp_s3", "method": "bp", "run": "runs/bp_backbone_cifar100_s3", "step": 25000}
+    ],
+    "ebd": [
+      {"name": "ebd_s1", "method": "ebd", "run": "runs/ebd_backbone_cifar100_s1", "step": 25000},
+      {"name": "ebd_s2", "method": "ebd", "run": "runs/ebd_backbone_cifar100_s2", "step": 25000},
+      {"name": "ebd_s3", "method": "ebd", "run": "runs/ebd_backbone_cifar100_s3", "step": 25000}
+    ],
+    "random": [
+      {"name": "random_s1", "method": "bp", "run": "runs/bp_backbone_cifar100_s1", "step": 0}
+    ]
+  },
+  "locked_families": ["head", "bp", "ocf", "dkp", "jacfb", "jacfb_preconditioned"],
+  "random_backbone_families": ["head", "bp", "ocf"],
+  "subset_per_class": [500],
+  "target_seeds": [7, 8, 9],
+  "batch_size": 16,
+  "evaluation_epochs_base": [0, 5, 10, 20, 30],
+  "trajectory_alignment_epochs_base": [0, 10, 30],
+  "head_warmup": {"epochs": 30, "learning_rate": 0.001},
+  "weight_decay": 1e-05,
+  "hidden_coefficient": 0.1,
+  "ocf_decay": 0.99,
+  "dkp_decay": 0.99,
+  "restore_correlation_decay": 0.99,
+  "readout_covariance_coefficient": 2e-09,
+  "alignment_batches": 4,
+  "alignment_batch_size": 64,
+  "activity_examples": 500,
+  "threads": 2,
+  "gate": {
+    "screen": "configs/transfer/ocf_stage2_gate.json",
+    "definition": "U_P(s,t) = final head-only development accuracy on backbone P minus the seed-matched random initialization, for seed block s and target seed t",
+    "min_mean_utility_points": 1.0,
+    "min_positive_cells": 7,
+    "min_utility_ratio_to_bp": 0.25,
+    "max_all_zero_conv2_examples": 5,
+    "max_conv2_zero_fraction_increase": 0.15,
+    "decisions": {
+      "include": "utility, relative-utility and health criteria all met: EBD backbones enter stage 2B and the cross-rule interaction",
+      "include_weak_source": "utility and health met, relative utility not met: EBD cells run; the interaction is reported as exploratory with the quality gap stated",
+      "exclude": "utility or health not met: EBD backbones are omitted from stage 2B and the failed gate is reported"
+    },
+    "declared": "thresholds fixed on 12 September 2026 before any EBD backbone result was observed"
+  },
+  "noninferiority": {"min_selected_ocf_minus_bp_points": -0.5, "margin_points": 1.0},
+  "primary": {
+    "endpoint": "locked-epoch accuracy on the complete CIFAR-10 development partition",
+    "contrast": "ocf_locked minus head_locked, paired by cell over bp_s1-3 x target seeds 7-9",
+    "supported_if": "mean paired difference >= 1.0 point and positive in at least 7 of 9 cells"
+  }
+}

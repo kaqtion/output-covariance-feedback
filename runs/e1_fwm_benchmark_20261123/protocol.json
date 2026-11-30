@@ -1,0 +1,384 @@
+{
+  "schema": 1,
+  "name": "e1_fwm_benchmark_20261123",
+  "purpose": "E1 declared 23 Nov 2026 in docs/E1_FWM_BENCHMARK_PROTOCOL_20261123.md",
+  "source": {
+    "epochs": 60,
+    "batch": 128,
+    "lr": 0.01,
+    "weight_decay": 0.0005,
+    "seed": 501
+  },
+  "targets": [
+    "cifar10",
+    "svhn"
+  ],
+  "per_class": 2500,
+  "validation_per_class": 1000,
+  "validation_seed": "e1-validation-v1",
+  "target_seeds": [
+    61,
+    62,
+    63
+  ],
+  "epochs": 30,
+  "evaluate_every": 2,
+  "batch": 64,
+  "ocf_decay": 0.99,
+  "fwm_feedback": {
+    "epochs": 4,
+    "lr": 1e-05
+  },
+  "arms": [
+    {
+      "name": "head_sgd_0.001",
+      "method": "head",
+      "optimizer": "sgd",
+      "lr": 0.001,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "head_sgd_0.003",
+      "method": "head",
+      "optimizer": "sgd",
+      "lr": 0.003,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "head_sgd_0.01",
+      "method": "head",
+      "optimizer": "sgd",
+      "lr": 0.01,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "head_sgd_0.03",
+      "method": "head",
+      "optimizer": "sgd",
+      "lr": 0.03,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "head_sgd_0.1",
+      "method": "head",
+      "optimizer": "sgd",
+      "lr": 0.1,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "head_adam_1e-05",
+      "method": "head",
+      "optimizer": "adam",
+      "lr": 1e-05,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "head_adam_3e-05",
+      "method": "head",
+      "optimizer": "adam",
+      "lr": 3e-05,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "head_adam_0.0001",
+      "method": "head",
+      "optimizer": "adam",
+      "lr": 0.0001,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "head_adam_0.0003",
+      "method": "head",
+      "optimizer": "adam",
+      "lr": 0.0003,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "head_adam_0.001",
+      "method": "head",
+      "optimizer": "adam",
+      "lr": 0.001,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "bp_sgd_0.001",
+      "method": "bp",
+      "optimizer": "sgd",
+      "lr": 0.001,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "bp_sgd_0.003",
+      "method": "bp",
+      "optimizer": "sgd",
+      "lr": 0.003,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "bp_sgd_0.01",
+      "method": "bp",
+      "optimizer": "sgd",
+      "lr": 0.01,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "bp_sgd_0.03",
+      "method": "bp",
+      "optimizer": "sgd",
+      "lr": 0.03,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "bp_sgd_0.1",
+      "method": "bp",
+      "optimizer": "sgd",
+      "lr": 0.1,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "bp_adam_1e-05",
+      "method": "bp",
+      "optimizer": "adam",
+      "lr": 1e-05,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "bp_adam_3e-05",
+      "method": "bp",
+      "optimizer": "adam",
+      "lr": 3e-05,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "bp_adam_0.0001",
+      "method": "bp",
+      "optimizer": "adam",
+      "lr": 0.0001,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "bp_adam_0.0003",
+      "method": "bp",
+      "optimizer": "adam",
+      "lr": 0.0003,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "bp_adam_0.001",
+      "method": "bp",
+      "optimizer": "adam",
+      "lr": 0.001,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "dfa_sgd_0.001",
+      "method": "dfa",
+      "optimizer": "sgd",
+      "lr": 0.001,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_sgd_0.003",
+      "method": "dfa",
+      "optimizer": "sgd",
+      "lr": 0.003,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_sgd_0.01",
+      "method": "dfa",
+      "optimizer": "sgd",
+      "lr": 0.01,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_sgd_0.03",
+      "method": "dfa",
+      "optimizer": "sgd",
+      "lr": 0.03,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_sgd_0.1",
+      "method": "dfa",
+      "optimizer": "sgd",
+      "lr": 0.1,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_adam_1e-05",
+      "method": "dfa",
+      "optimizer": "adam",
+      "lr": 1e-05,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_adam_3e-05",
+      "method": "dfa",
+      "optimizer": "adam",
+      "lr": 3e-05,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_adam_0.0001",
+      "method": "dfa",
+      "optimizer": "adam",
+      "lr": 0.0001,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_adam_0.0003",
+      "method": "dfa",
+      "optimizer": "adam",
+      "lr": 0.0003,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_adam_0.001",
+      "method": "dfa",
+      "optimizer": "adam",
+      "lr": 0.001,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "fwm_sgd_0.001",
+      "method": "fwm",
+      "optimizer": "sgd",
+      "lr": 0.001,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "fwm_sgd_0.003",
+      "method": "fwm",
+      "optimizer": "sgd",
+      "lr": 0.003,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "fwm_sgd_0.01",
+      "method": "fwm",
+      "optimizer": "sgd",
+      "lr": 0.01,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "fwm_sgd_0.03",
+      "method": "fwm",
+      "optimizer": "sgd",
+      "lr": 0.03,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "fwm_sgd_0.1",
+      "method": "fwm",
+      "optimizer": "sgd",
+      "lr": 0.1,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "fwm_adam_1e-05",
+      "method": "fwm",
+      "optimizer": "adam",
+      "lr": 1e-05,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "fwm_adam_3e-05",
+      "method": "fwm",
+      "optimizer": "adam",
+      "lr": 3e-05,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "fwm_adam_0.0001",
+      "method": "fwm",
+      "optimizer": "adam",
+      "lr": 0.0001,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "fwm_adam_0.0003",
+      "method": "fwm",
+      "optimizer": "adam",
+      "lr": 0.0003,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "fwm_adam_0.001",
+      "method": "fwm",
+      "optimizer": "adam",
+      "lr": 0.001,
+      "weight_decay": 0.0005
+    },
+    {
+      "name": "ocf_sgd_0.001",
+      "method": "ocf",
+      "optimizer": "sgd",
+      "lr": 0.001,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_sgd_0.003",
+      "method": "ocf",
+      "optimizer": "sgd",
+      "lr": 0.003,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_sgd_0.01",
+      "method": "ocf",
+      "optimizer": "sgd",
+      "lr": 0.01,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_sgd_0.03",
+      "method": "ocf",
+      "optimizer": "sgd",
+      "lr": 0.03,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_sgd_0.1",
+      "method": "ocf",
+      "optimizer": "sgd",
+      "lr": 0.1,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_adam_1e-05",
+      "method": "ocf",
+      "optimizer": "adam",
+      "lr": 1e-05,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_adam_3e-05",
+      "method": "ocf",
+      "optimizer": "adam",
+      "lr": 3e-05,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_adam_0.0001",
+      "method": "ocf",
+      "optimizer": "adam",
+      "lr": 0.0001,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_adam_0.0003",
+      "method": "ocf",
+      "optimizer": "adam",
+      "lr": 0.0003,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_adam_0.001",
+      "method": "ocf",
+      "optimizer": "adam",
+      "lr": 0.001,
+      "weight_decay": 0.0
+    }
+  ]
+}

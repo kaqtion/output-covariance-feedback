@@ -1,0 +1,116 @@
+{
+  "schema": 1,
+  "name": "ocf_stage3a_smoke",
+  "status": "smoke test of the stage-3A configuration (development evaluation, cosine OCF, fc3-only OCF, BP, health, resume, audit, analysis); not an experiment",
+  "purpose": "Stage 3A: post-selection re-estimation on the development partition of the stability study's selected OCF recipe, with fc3-only OCF, head-only and BP on fresh target seeds; not an independent holdout, because the development partition was used for stage-2A selection and stage-2B replication",
+  "target_dataset": "cifar10",
+  "backbones": [
+    {
+      "name": "bp_s1",
+      "method": "bp",
+      "run": "runs/bp_backbone_cifar100_s1",
+      "step": 25000,
+      "alignment": false
+    }
+  ],
+  "subset_per_class": [
+    20
+  ],
+  "target_seeds": [
+    1,
+    2
+  ],
+  "batch_size": 16,
+  "epochs": 6,
+  "evaluation_epochs": [
+    0,
+    2,
+    4,
+    6
+  ],
+  "trajectory_alignment_epochs": [
+    0,
+    4
+  ],
+  "health_diagnostics": true,
+  "head_warmup": {
+    "epochs": 2,
+    "learning_rate": 0.001
+  },
+  "weight_decay": 1e-05,
+  "hidden_coefficient": 0.1,
+  "ocf_decay": 0.99,
+  "dkp_decay": 0.99,
+  "restore_correlation_decay": 0.99,
+  "readout_covariance_coefficient": 2e-09,
+  "alignment_batches": 1,
+  "alignment_batch_size": 16,
+  "activity_examples": 100,
+  "threads": 2,
+  "analysis": {
+    "script": "scripts/analyze_ocf_stage3a.py",
+    "partition": "complete CIFAR-10 development partition",
+    "evaluation_role": "post-selection re-estimation, not an independent holdout: the development partition was not used to choose among the stability candidates, but it was used for stage-2A selection and stage-2B replication; only the assessment partition (stage 3B, untouched) is an independent holdout",
+    "reference": "head_locked",
+    "comparator": "bp_locked",
+    "primary": {
+      "recipe": "ocf_cosine",
+      "contrast": "ocf_cosine (epoch 20) minus head_locked (epoch 10), paired by cell over 27 BP-backbone cells",
+      "min_mean_points": 1.0,
+      "min_positive_cells": 2
+    },
+    "secondary_recipe": "ocf_fc3_only",
+    "reliability": {
+      "recipes": [
+        "ocf_cosine",
+        "ocf_fc3_only"
+      ],
+      "max_failures": 1
+    },
+    "failure_tolerance_points": 1.6,
+    "failure_tolerance_source": {
+      "path": "configs/transfer/ocf_stability_failure_tolerance.json",
+      "sha256": "48d76fda4b560727867582a5a96aa8f0a849b99d00ad630f10a61492d313567b",
+      "rule": "twice the stability estimate's largest stable paired standard error rescaled from 2,500 to 5,000 images (divided by sqrt 2), rounded up to 0.1 point"
+    },
+    "convolutional_addition": {
+      "contrast": "ocf_cosine minus ocf_fc3_only, paired by cell",
+      "interval": "95% t interval across cells",
+      "margin_points": 0.5,
+      "readings": "fc3-only recipe ahead if the interval lies below 0; all-layer recipe ahead by at least the margin if the interval lies above 0 and the mean is at least the margin; ahead by less than the margin if the interval lies above 0 and the mean is below it; no addition of the margin or more if the upper bound is below the margin; otherwise inconclusive"
+    },
+    "stage3b_condition": "stage 3B is declared for OCF only if the primary endpoint is supported"
+  },
+  "arms": [
+    {
+      "name": "head_locked",
+      "rule": "head",
+      "learning_rate": 0.0001,
+      "epochs": 2
+    },
+    {
+      "name": "bp_locked",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 6
+    },
+    {
+      "name": "ocf_cosine",
+      "rule": "ocf",
+      "learning_rate": 0.0001,
+      "epochs": 4,
+      "lr_schedule": "cosine"
+    },
+    {
+      "name": "ocf_fc3_only",
+      "rule": "ocf",
+      "learning_rate": 0.0001,
+      "epochs": 4,
+      "frozen_layers": [
+        "conv1",
+        "conv2",
+        "conv3"
+      ]
+    }
+  ]
+}

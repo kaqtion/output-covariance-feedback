@@ -1,0 +1,84 @@
+{
+  "schema": 1,
+  "study": "isolated_contribution",
+  "mode": "discovery",
+  "phase": "fixed_readout",
+  "source_checkpoint": "runs/resnet20_cifar100_bp_s1/checkpoints/selected.pt",
+  "geometry_result": "runs/contribution_geometry_20260919/result.json",
+  "target_seed": 51,
+  "module_seed": 2026,
+  "code_width": 32,
+  "coupling": 0,
+  "subset_per_class": 500,
+  "validation": {
+    "per_class": 1000,
+    "seed": "regime-check-validation-v1"
+  },
+  "epochs": 40,
+  "evaluation_epochs": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32,
+    34,
+    36,
+    38,
+    40
+  ],
+  "diagnostic_epochs": [
+    0,
+    2,
+    10,
+    20,
+    40
+  ],
+  "diagnostic_examples": 64,
+  "batch_size": 64,
+  "evaluation_batch_size": 256,
+  "head_warmup": {
+    "epochs": 30,
+    "learning_rate": 0.001
+  },
+  "readout_learning_rate": 0.001,
+  "rates": [
+    1e-05,
+    0.0001,
+    0.001,
+    0.003,
+    0.01
+  ],
+  "rules": [
+    "bp",
+    "global_raw",
+    "global_corrected",
+    "own_raw",
+    "own_corrected"
+  ],
+  "ridge_relative": 0.001,
+  "ridge_floor": 1e-12,
+  "readout_ridge_strengths": [
+    1e-06,
+    0.0001,
+    0.01,
+    1
+  ],
+  "loss": "mse",
+  "weight_decay": 0,
+  "batch_norm": "all_frozen",
+  "joint_bp_fallback": true,
+  "threads": 2,
+  "purpose": "Independent replication of the isolated screen at fresh target seed 51, declared before launch. Same source checkpoint, module seed, warm-up, controls, gate and selection rule; the rate grid is the union of the original grid and its declared extension, so no arm sits at an untested edge. Selection is redone within each seed, so this replicates the screen and its rule ordering; it is not a locked-recipe confirmation. Target seed changes the 500/class subset and batch order only: the stopping/scoring validation examples are the same ones the seed-43 screen used, so these seeds are not independent of that evaluation set. Scoring is never used for a gate or recipe selection."
+}

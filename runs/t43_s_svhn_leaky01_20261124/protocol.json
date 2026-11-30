@@ -1,0 +1,298 @@
+{
+  "schema": 1,
+  "target_dataset": "svhn",
+  "batch_size": 16,
+  "head_warmup": {
+    "epochs": 30,
+    "learning_rate": 0.001
+  },
+  "weight_decay": 1e-05,
+  "hidden_coefficient": 0.1,
+  "ocf_decay": 0.99,
+  "dkp_decay": 0.99,
+  "restore_correlation_decay": 0.99,
+  "readout_covariance_coefficient": 2e-09,
+  "alignment_batches": 4,
+  "alignment_batch_size": 64,
+  "activity_examples": 500,
+  "threads": 2,
+  "validation": {
+    "per_class": 1000,
+    "seed": "svhn-validation-v1"
+  },
+  "subset_per_class": [
+    500
+  ],
+  "target_seeds": [
+    43
+  ],
+  "epochs": 40,
+  "evaluation_epochs": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32,
+    34,
+    36,
+    38,
+    40
+  ],
+  "name": "t43_s_svhn_leaky01_20261124",
+  "health_diagnostics": true,
+  "training_evaluation": true,
+  "save_checkpoints": true,
+  "purpose": "T2 second target seed, declared 24 Nov 2026 in docs/FOLLOWUP_PROTOCOL_20261124.md; stopping-half selection, scoring selects nothing.",
+  "arms": [
+    {
+      "name": "head_1e-4",
+      "rule": "head",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "bp_conv_0.0001",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "layer_learning_rates": {
+        "conv1": 0.0001,
+        "conv2": 0.0001,
+        "conv3": 0.0001
+      },
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "bp_conv_0.0003",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "layer_learning_rates": {
+        "conv1": 0.0003,
+        "conv2": 0.0003,
+        "conv3": 0.0003
+      },
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "bp_conv_0.001",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "layer_learning_rates": {
+        "conv1": 0.001,
+        "conv2": 0.001,
+        "conv3": 0.001
+      },
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_all_1e-05",
+      "rule": "ocf",
+      "learning_rate": 1e-05,
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_all_3e-05",
+      "rule": "ocf",
+      "learning_rate": 3e-05,
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_all_0.0001",
+      "rule": "ocf",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_all_0.0003",
+      "rule": "ocf",
+      "learning_rate": 0.0003,
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_fc3_0.0001",
+      "rule": "ocf",
+      "learning_rate": 0.0001,
+      "frozen_layers": [
+        "conv1",
+        "conv2",
+        "conv3"
+      ],
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_fc3_0.0003",
+      "rule": "ocf",
+      "learning_rate": 0.0003,
+      "frozen_layers": [
+        "conv1",
+        "conv2",
+        "conv3"
+      ],
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_all_3e-06",
+      "rule": "dfa",
+      "learning_rate": 3e-06,
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_all_1e-05",
+      "rule": "dfa",
+      "learning_rate": 1e-05,
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_all_3e-05",
+      "rule": "dfa",
+      "learning_rate": 3e-05,
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_all_0.0001",
+      "rule": "dfa",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "local_all_1e-05",
+      "rule": "local",
+      "learning_rate": 1e-05,
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "local_all_3e-05",
+      "rule": "local",
+      "learning_rate": 3e-05,
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "local_all_0.0001",
+      "rule": "local",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "local_all_0.0003",
+      "rule": "local",
+      "learning_rate": 0.0003,
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "bp_conv_3e-05",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "layer_learning_rates": {
+        "conv1": 3e-05,
+        "conv2": 3e-05,
+        "conv3": 3e-05
+      },
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "bp_conv_0.003",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "layer_learning_rates": {
+        "conv1": 0.003,
+        "conv2": 0.003,
+        "conv3": 0.003
+      },
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_all_3e-06",
+      "rule": "ocf",
+      "learning_rate": 3e-06,
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_fc3_3e-05",
+      "rule": "ocf",
+      "learning_rate": 3e-05,
+      "frozen_layers": [
+        "conv1",
+        "conv2",
+        "conv3"
+      ],
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_fc3_0.001",
+      "rule": "ocf",
+      "learning_rate": 0.001,
+      "frozen_layers": [
+        "conv1",
+        "conv2",
+        "conv3"
+      ],
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_all_1e-06",
+      "rule": "dfa",
+      "learning_rate": 1e-06,
+      "epochs": 40,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "local_all_0.001",
+      "rule": "local",
+      "learning_rate": 0.001,
+      "epochs": 40,
+      "weight_decay": 0.0
+    }
+  ],
+  "backbones": [
+    {
+      "name": "bp_leaky01_s1",
+      "method": "bp",
+      "run": "runs/bp_leaky01_backbone_cifar100_s1",
+      "step": 25000,
+      "alignment": false
+    },
+    {
+      "name": "bp_strong_leaky01_s1",
+      "method": "bp",
+      "run": "runs/bp_strong_leaky01_cifar100_s1",
+      "step": 18720,
+      "alignment": false
+    }
+  ],
+  "negative_slope": 0.1,
+  "precision": "float32_stats64"
+}

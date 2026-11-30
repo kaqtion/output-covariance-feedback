@@ -1,0 +1,118 @@
+{
+  "schema": 1,
+  "target_dataset": "cifar10",
+  "batch_size": 16,
+  "head_warmup": {
+    "epochs": 30,
+    "learning_rate": 0.001
+  },
+  "weight_decay": 1e-05,
+  "hidden_coefficient": 0.1,
+  "ocf_decay": 0.99,
+  "dkp_decay": 0.99,
+  "restore_correlation_decay": 0.99,
+  "readout_covariance_coefficient": 2e-09,
+  "alignment_batches": 4,
+  "alignment_batch_size": 64,
+  "activity_examples": 500,
+  "threads": 2,
+  "purpose": "Confirmation of the two selected recipes on fresh target cells, 18 September 2026: OCF on the convolutions with BP on fc3 at 1e-4, against BP everywhere with fc3 at 1e-4 and the convolutions at their selected 1e-3, both without weight decay. Nine cells: the three EBD backbones at target seeds 50-52, unused so far. Both recipes were selected on the seed-43 cells, so this tests repeatability conditional on these three source seeds, not independence from them; new pretraining seeds would be stronger evidence, and neither replaces the untouched assessment partition.",
+  "subset_per_class": [
+    500
+  ],
+  "target_seeds": [
+    50,
+    51,
+    52
+  ],
+  "epochs": 40,
+  "evaluation_epochs": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32,
+    34,
+    36,
+    38,
+    40
+  ],
+  "trajectory_alignment_epochs": [
+    0,
+    1,
+    2,
+    5,
+    10,
+    20,
+    30,
+    40
+  ],
+  "health_diagnostics": true,
+  "step_diagnostics_every": 25,
+  "training_evaluation": true,
+  "validation": {
+    "per_class": 1000,
+    "seed": "regime-check-validation-v1"
+  },
+  "arms": [
+    {
+      "name": "ocf_conv_bp_fc3_1e-4",
+      "rule": "ocf",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "bp_conv1e-3",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.0,
+      "layer_learning_rates": {
+        "conv1": 0.001,
+        "conv2": 0.001,
+        "conv3": 0.001
+      }
+    }
+  ],
+  "interpretation": "Stated before running: the contrast is OCF minus BP on the scoring half, paired by cell, with per-cell values and a 95% t interval across the nine cells; the stopping half is used only for stopping. Exploratory.",
+  "name": "ocf_vs_bp_confirmation_20260918",
+  "backbones": [
+    {
+      "name": "ebd_s1",
+      "method": "ebd",
+      "run": "runs/ebd_backbone_cifar100_s1",
+      "step": 25000,
+      "alignment": false
+    },
+    {
+      "name": "ebd_s2",
+      "method": "ebd",
+      "run": "runs/ebd_backbone_cifar100_s2",
+      "step": 25000,
+      "alignment": false
+    },
+    {
+      "name": "ebd_s3",
+      "method": "ebd",
+      "run": "runs/ebd_backbone_cifar100_s3",
+      "step": 25000,
+      "alignment": false
+    }
+  ]
+}

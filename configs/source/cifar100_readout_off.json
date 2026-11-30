@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "dataset": "cifar100",
+  "methods": [
+    "ebd"
+  ],
+  "model": {
+    "cnn": {
+      "num_classes": 100,
+      "channels": [
+        128,
+        64,
+        64
+      ],
+      "hidden_width": 1024,
+      "initialization": "gaussian",
+      "initialization_scale": 6.0
+    },
+    "precision": "float64",
+    "task_normalization": "mean_squared",
+    "bias_policy": "frozen",
+    "history_policy": "native_random",
+    "correlation_gain": 0.01,
+    "covariance_initial": 1e-08,
+    "covariance_ridge": 1e-08,
+    "convolution_ridge": 1e-05,
+    "dense_solve_offset": 1e-08,
+    "decorrelation_coefficients": [
+      0.1,
+      0.1,
+      0.1,
+      0.1,
+      1.0
+    ],
+    "covariance_coefficients": [
+      1e-06,
+      1e-06,
+      1e-06,
+      1e-06,
+      0.0
+    ],
+    "sparsity_coefficients": [
+      1e-10,
+      1e-10,
+      1e-10,
+      1e-08,
+      0.0
+    ],
+    "weight_decay": 1e-05,
+    "adam_betas": [
+      0.9,
+      0.999
+    ],
+    "adam_epsilon": 1e-08,
+    "schedule": {
+      "kind": "native_source",
+      "learning_rate": 0.0001,
+      "correlation_decay": 0.99999,
+      "covariance_decay": 0.99999,
+      "lr_factor": 0.97,
+      "history_increment": 0.02
+    }
+  },
+  "training": {
+    "seed": 301,
+    "batch_size": 16,
+    "order_seed": 302,
+    "augmentation_seed": 303,
+    "augment": false
+  },
+  "max_updates": 100,
+  "checkpoints": [
+    0,
+    100
+  ],
+  "threads": 2,
+  "probe_per_class": 5,
+  "train_probe_seed": 304,
+  "development_probe_seed": 305,
+  "evaluation_batch_size": 16,
+  "condition": "readout_covariance_off"
+}

@@ -1,0 +1,82 @@
+{
+  "schema": 1,
+  "study": "isolated_contribution",
+  "mode": "discovery",
+  "phase": "fixed_readout",
+  "source_checkpoint": "runs/resnet20_cifar100_bp_s1/checkpoints/selected.pt",
+  "geometry_result": "runs/contribution_geometry_20260919/result.json",
+  "target_seed": 43,
+  "module_seed": 2026,
+  "code_width": 32,
+  "coupling": 0,
+  "subset_per_class": 500,
+  "validation": {
+    "per_class": 1000,
+    "seed": "regime-check-validation-v1"
+  },
+  "epochs": 40,
+  "evaluation_epochs": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32,
+    34,
+    36,
+    38,
+    40
+  ],
+  "diagnostic_epochs": [
+    0,
+    2,
+    10,
+    20,
+    40
+  ],
+  "diagnostic_examples": 64,
+  "batch_size": 64,
+  "evaluation_batch_size": 256,
+  "head_warmup": {
+    "epochs": 30,
+    "learning_rate": 0.001
+  },
+  "readout_learning_rate": 0.001,
+  "rates": [
+    0.001,
+    0.003,
+    0.01
+  ],
+  "rules": [
+    "bp",
+    "global_raw",
+    "global_corrected",
+    "own_raw",
+    "own_corrected"
+  ],
+  "ridge_relative": 0.001,
+  "ridge_floor": 1e-12,
+  "readout_ridge_strengths": [
+    1e-06,
+    0.0001,
+    0.01,
+    1
+  ],
+  "loss": "mse",
+  "weight_decay": 0,
+  "batch_norm": "all_frozen",
+  "joint_bp_fallback": true,
+  "threads": 2,
+  "purpose": "Declared rate extension after the first screen selected the top rate 1e-3 for both bp and own_corrected. Grid moves to [1e-3, 3e-3, 1e-2] for all five rules; 1e-3 is repeated as a reproducibility check and to keep the capacity gate on a known-passing BP arm. The screen is now adaptive as well as exploratory: this extension was chosen after seeing stopping-half results. No further extension is authorized; if 1e-2 is selected the edge is reported, not chased. Scoring is never used for a gate or recipe selection. Same source, target seed, module seed, warm-up and controls as runs/contribution_isolated_screen_20260919."
+}

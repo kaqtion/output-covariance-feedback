@@ -1,0 +1,117 @@
+{
+  "schema": 1,
+  "name": "ocf_fc3_bp_followup",
+  "status": "declared 15 September 2026 before the fc3-only BP arm was run; exploratory post-hoc follow-up to stage 3A",
+  "purpose": "Post-hoc follow-up to stage 3A: fc3-only BP (the locked BP recipe with the convolutions frozen) on the same cells, to test whether BP's advantage over OCF also comes from fc3",
+  "target_dataset": "cifar10",
+  "backbones": [
+    {
+      "name": "bp_s1",
+      "method": "bp",
+      "run": "runs/bp_backbone_cifar100_s1",
+      "step": 25000,
+      "alignment": false
+    },
+    {
+      "name": "bp_s2",
+      "method": "bp",
+      "run": "runs/bp_backbone_cifar100_s2",
+      "step": 25000,
+      "alignment": false
+    },
+    {
+      "name": "bp_s3",
+      "method": "bp",
+      "run": "runs/bp_backbone_cifar100_s3",
+      "step": 25000,
+      "alignment": false
+    }
+  ],
+  "subset_per_class": [
+    500
+  ],
+  "target_seeds": [
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27
+  ],
+  "batch_size": 16,
+  "epochs": 30,
+  "evaluation_epochs": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    25,
+    30
+  ],
+  "trajectory_alignment_epochs": [
+    0,
+    10,
+    20
+  ],
+  "health_diagnostics": true,
+  "head_warmup": {
+    "epochs": 30,
+    "learning_rate": 0.001
+  },
+  "weight_decay": 1e-05,
+  "hidden_coefficient": 0.1,
+  "ocf_decay": 0.99,
+  "dkp_decay": 0.99,
+  "restore_correlation_decay": 0.99,
+  "readout_covariance_coefficient": 2e-09,
+  "alignment_batches": 4,
+  "alignment_batch_size": 64,
+  "activity_examples": 500,
+  "threads": 2,
+  "arms": [
+    {
+      "name": "bp_fc3_only",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 30,
+      "frozen_layers": [
+        "conv1",
+        "conv2",
+        "conv3"
+      ]
+    }
+  ],
+  "analysis": {
+    "script": "scripts/analyze_fc3_bp_followup.py",
+    "status": "post hoc: the question arose after stage-3A results were seen; the contrasts and readings below were fixed before the fc3-only BP arm was run",
+    "evaluation_role": "development partition, also used in stages 2A, 2B and 3A: an exploratory follow-up, not an independent holdout; the assessment partition is not read",
+    "reference_run": "runs/ocf_stage3a",
+    "reference_analysis_sha256": "a2cd8004b710feaeabc03f739de3b4d57320a3e345e6514fb8272ba2c42330e7",
+    "reference_arms": {
+      "head": "head_locked",
+      "bp": "bp_locked",
+      "ocf_cosine": "ocf_cosine",
+      "ocf_fc3": "ocf_fc3_only"
+    },
+    "fc3_bp_arm": "bp_fc3_only",
+    "margin_points": 0.5,
+    "contrasts": {
+      "layer_effect_within_bp": "full BP minus fc3-only BP, both at BP's final epoch (matched rule, schedule and horizon)",
+      "rule_effect_at_fc3": "fc3-only BP minus fc3-only OCF, both at fc3-only OCF's final epoch (matched layers, schedule and horizon)",
+      "gap_decomposition": "full BP minus cosine OCF = layer effect + (fc3-only BP minus cosine OCF), cell by cell",
+      "fc3_only_bp_gain": "fc3-only BP minus head-only, and its share of full BP's gain over head-only"
+    },
+    "readings": "first ahead by at least the margin if the 95% interval lies above 0 and the mean is at least the margin; ahead by less than the margin if the interval lies above 0 and the mean is below it; second ahead if the interval lies below 0; no advantage for the first of the margin or more if the upper bound is below the margin; otherwise inconclusive",
+    "answer_rule": "BP's gain also comes from fc3 if the layer effect reads 'no advantage for full BP of the margin or more' or 'fc3-only BP ahead'; BP gains at least the margin from the convolutions if it reads 'full BP ahead by at least the margin on average'; otherwise the reading is reported as it stands"
+  }
+}

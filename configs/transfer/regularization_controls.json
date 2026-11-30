@@ -1,0 +1,236 @@
+{
+  "schema": 1,
+  "target_dataset": "cifar10",
+  "batch_size": 16,
+  "head_warmup": {
+    "epochs": 30,
+    "learning_rate": 0.001
+  },
+  "weight_decay": 1e-05,
+  "hidden_coefficient": 0.1,
+  "ocf_decay": 0.99,
+  "dkp_decay": 0.99,
+  "restore_correlation_decay": 0.99,
+  "readout_covariance_coefficient": 2e-09,
+  "alignment_batches": 4,
+  "alignment_batch_size": 64,
+  "activity_examples": 500,
+  "threads": 2,
+  "purpose": "Run C, declared 3 October 2026 in docs/RUN_C_PROTOCOL_20261003.md. Is OCF's advantage reproduced by standard regularization of backpropagation? BP with fc3 dropout or coupled Adam weight decay, each strength at two convolutional rates, on the two backbones where OCF leads. Seed 54; OCF and plain BP for these cells come from Run A. Stopping-half selection; scoring selects nothing.",
+  "subset_per_class": [
+    500
+  ],
+  "target_seeds": [
+    54
+  ],
+  "epochs": 40,
+  "evaluation_epochs": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32,
+    34,
+    36,
+    38,
+    40
+  ],
+  "trajectory_alignment_epochs": [
+    0,
+    1,
+    2,
+    5,
+    10,
+    20,
+    30,
+    40
+  ],
+  "health_diagnostics": true,
+  "step_diagnostics_every": 25,
+  "training_evaluation": true,
+  "validation": {
+    "per_class": 1000,
+    "seed": "regime-check-validation-v1"
+  },
+  "arms": [
+    {
+      "name": "bp_drop0.1_conv0.0003",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.0,
+      "layer_learning_rates": {
+        "conv1": 0.0003,
+        "conv2": 0.0003,
+        "conv3": 0.0003
+      },
+      "dropout": 0.1
+    },
+    {
+      "name": "bp_drop0.1_conv0.001",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.0,
+      "layer_learning_rates": {
+        "conv1": 0.001,
+        "conv2": 0.001,
+        "conv3": 0.001
+      },
+      "dropout": 0.1
+    },
+    {
+      "name": "bp_drop0.3_conv0.0003",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.0,
+      "layer_learning_rates": {
+        "conv1": 0.0003,
+        "conv2": 0.0003,
+        "conv3": 0.0003
+      },
+      "dropout": 0.3
+    },
+    {
+      "name": "bp_drop0.3_conv0.001",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.0,
+      "layer_learning_rates": {
+        "conv1": 0.001,
+        "conv2": 0.001,
+        "conv3": 0.001
+      },
+      "dropout": 0.3
+    },
+    {
+      "name": "bp_drop0.5_conv0.0003",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.0,
+      "layer_learning_rates": {
+        "conv1": 0.0003,
+        "conv2": 0.0003,
+        "conv3": 0.0003
+      },
+      "dropout": 0.5
+    },
+    {
+      "name": "bp_drop0.5_conv0.001",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.0,
+      "layer_learning_rates": {
+        "conv1": 0.001,
+        "conv2": 0.001,
+        "conv3": 0.001
+      },
+      "dropout": 0.5
+    },
+    {
+      "name": "bp_wd0.0001_conv0.0003",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.0001,
+      "layer_learning_rates": {
+        "conv1": 0.0003,
+        "conv2": 0.0003,
+        "conv3": 0.0003
+      }
+    },
+    {
+      "name": "bp_wd0.0001_conv0.001",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.0001,
+      "layer_learning_rates": {
+        "conv1": 0.001,
+        "conv2": 0.001,
+        "conv3": 0.001
+      }
+    },
+    {
+      "name": "bp_wd0.001_conv0.0003",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.001,
+      "layer_learning_rates": {
+        "conv1": 0.0003,
+        "conv2": 0.0003,
+        "conv3": 0.0003
+      }
+    },
+    {
+      "name": "bp_wd0.001_conv0.001",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.001,
+      "layer_learning_rates": {
+        "conv1": 0.001,
+        "conv2": 0.001,
+        "conv3": 0.001
+      }
+    },
+    {
+      "name": "bp_wd0.01_conv0.0003",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.01,
+      "layer_learning_rates": {
+        "conv1": 0.0003,
+        "conv2": 0.0003,
+        "conv3": 0.0003
+      }
+    },
+    {
+      "name": "bp_wd0.01_conv0.001",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.01,
+      "layer_learning_rates": {
+        "conv1": 0.001,
+        "conv2": 0.001,
+        "conv3": 0.001
+      }
+    }
+  ],
+  "name": "regularization_controls_20261003",
+  "backbones": [
+    {
+      "name": "ebd_s1",
+      "method": "ebd",
+      "run": "runs/ebd_backbone_cifar100_s1",
+      "step": 25000,
+      "alignment": false
+    },
+    {
+      "name": "bp_tiny_s1",
+      "method": "bp",
+      "run": "runs/bp_tiny_backbone_cifar100_s1",
+      "step": 1500,
+      "alignment": false
+    }
+  ]
+}

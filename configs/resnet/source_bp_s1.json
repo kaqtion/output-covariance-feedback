@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "mode": "source",
+  "dataset": "cifar100",
+  "method": "bp",
+  "seed": 1,
+  "model": {"depth": 20, "width": 16, "num_classes": 100},
+  "epochs": 160,
+  "evaluation_epochs": [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 85, 90, 95, 100, 105, 110, 115, 120, 125, 130, 135, 140, 145, 150, 155, 160],
+  "batch_size": 128,
+  "learning_rate": 0.1,
+  "weight_decay": 0.0005,
+  "augment": true,
+  "threads": 2,
+  "purpose": "BP-pretrained ResNet-20 feasibility source. Cross entropy, momentum SGD, cosine rate, reflect-pad-4 crops and flips. The architecture and source recipe differ from the old CNN: this tests practical generality, not architecture as an isolated intervention. Only the protected training and source-development partitions are accessible. This is not EBD pretraining."
+}

@@ -1,0 +1,893 @@
+\documentclass[conference,a4paper]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{algorithm}
+\usepackage{algpseudocode}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{array}
+\usepackage{url}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc,decorations.pathreplacing,fit,backgrounds}
+
+\newcommand{\Cov}{\operatorname{Cov}}
+\newcommand{\E}{\operatorname{\mathbb{E}}}
+\newtheorem{proposition}{Proposition}
+\extrafloats{100}
+
+\definecolor{ocfblue}{HTML}{2A78D6}
+\definecolor{bporange}{HTML}{EB6834}
+\definecolor{localgreen}{HTML}{1BAF7A}
+\definecolor{dfayellow}{HTML}{EDA100}
+
+\begin{document}
+
+\title{Output-Covariance Feedback: Fine-Tuning Pretrained Convolutional Networks without Backpropagation}
+
+\author{
+\IEEEauthorblockN{Rishit Kapur (Team Leader)}
+\IEEEauthorblockA{\textit{Dept. of Computer Science} \\
+\textit{BITS Pilani, Dubai Campus}\\
+Dubai, UAE \\
+ID: 2023A7PS0278U}
+\and
+\IEEEauthorblockN{Yazish Wankadia}
+\IEEEauthorblockA{\textit{Dept. of Computer Science} \\
+\textit{BITS Pilani, Dubai Campus}\\
+Dubai, UAE \\
+ID: 2023A7PS0339U}
+}
+
+\maketitle
+
+\begin{abstract}
+Fine-tuning a pretrained network normally requires backpropagation (BP), which neuromorphic, in-memory and physical hardware and many edge devices cannot provide. Existing backpropagation-free rules were designed for training from scratch, and direct feedback alignment (DFA) is known to fail when it fine-tunes BP-pretrained networks. We propose output-covariance feedback (OCF), in which each hidden layer receives the broadcast output error through an online estimate of the covariance between the network output and that layer's activity. OCF needs no backward pass and no weight transport, applies to convolutional layers and keeps the pretrained weights. At the last hidden layer its signal equals the BP signal preconditioned by the activity covariance. We compare OCF with BP, DFA, layer-local losses, feedback-weight matching and a linear probe on eight CIFAR-100-pretrained CNN backbones, with CIFAR-10 and SVHN as targets and two target seeds. Every protocol was hashed before its runs, selection used a stopping half only, and a locked held-out partition was read once per lock. OCF was the only error-broadcast rule we tested that improved on the linear probe on every backbone and target, and it beat DFA on all 13 backbone--target pairs (by 4.3--9.1 points on CIFAR-10). On CIFAR-10 with 500 images per class, OCF matched BP without a backward pass (held-out mean 63.7\% against 63.6\%) and had the highest macro AUC of all methods (91.2\%). BP pulled ahead with four times more target data and under the larger domain shift of SVHN. On strongly pretrained backbones, OCF's parity came from tuning the fully connected layer alone, and layer-local losses, which add a classifier per layer, were stronger in most settings.
+\end{abstract}
+
+\begin{IEEEkeywords}
+Backpropagation-free learning, direct feedback alignment, fine-tuning, transfer learning, local learning rules, on-device learning
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}
+%=====================================================================
+
+The standard way to obtain an accurate model for a new task with little data is to fine-tune a network pretrained on a large source task. Fine-tuning uses backpropagation (BP)~\cite{rumelhart1986}. BP sends the output error backward through every layer via the transposes of the forward weights. Each layer must wait for this backward pass before it updates, and must store its forward activity until then.
+
+Many computing platforms cannot meet these requirements. Neuromorphic and resistive in-memory accelerators support local, parallel updates that do not wait for a backward pass~\cite{renh2025}; edge devices must adapt within tight memory and latency budgets~\cite{zhu2023}; and physical neural networks do not expose their input--output map in differentiable form~\cite{momeni2023}. On all three, a model trained offline often has to be adapted to new conditions or labels, which is where BP is least available. This project fine-tunes pretrained vision networks without backpropagation.
+
+Many learning rules avoid BP. Feedback alignment~\cite{lillicrap2016} and direct feedback alignment (DFA)~\cite{nokland2016} replace the transposed weights with fixed random matrices, and Kolen--Pollack learning~\cite{kolen1994,akrout2019} learns them instead. Error broadcast and decorrelation (EBD)~\cite{erdogan2025} broadcasts the output error and penalizes its correlation with each layer's activity. Forward-gradient~\cite{ren2023} and zeroth-order~\cite{malladi2023,zhang2024} methods estimate gradients from forward passes alone, and layer-local objectives train each layer with its own classifier~\cite{gong2025,wu2026}. Almost all of these were developed and evaluated for training from scratch. Lee and Lee~\cite{lee2026} showed that standard DFA cannot fine-tune BP-pretrained networks. They proposed feedback-weight matching (FWM), which applies only to fully connected layers and rewrites the pretrained weights. In our own pilot, EBD fine-tuning of BP-trained CNN features was 14--21 points less accurate than training a new readout. Kumar et al.~\cite{kumar2022} found that fine-tuning which distorts pretrained features can hurt generalization under distribution shift, which is another reason to keep the pretrained features.
+
+We propose \emph{output-covariance feedback} (OCF). This report makes four contributions.
+\begin{enumerate}
+\item OCF, a backpropagation-free fine-tuning rule. It sends the output error to every hidden layer through an online estimate of the covariance between that layer's activity and the network output. It works on convolutional layers, keeps the pretrained weights and uses only quantities local to each layer, plus a broadcast of the output and error.
+\item A characterization at the last hidden layer. Where a hidden layer feeds a linear readout, the OCF feedback equals the readout weights times the activity covariance, so OCF there is the BP signal preconditioned by that covariance (Proposition~\ref{prop:cov}).
+\item A pre-registered evaluation against BP and four state-of-the-art backpropagation-free comparators, with five classification metrics and more than 1{,}000 fine-tuning runs. Every protocol was hashed before its runs, selection used a stopping half only, and a locked held-out partition was read once per lock.
+\item The finding that, in CNN fine-tuning, OCF was the only error-broadcast rule we tested that improved on the linear probe. On CIFAR-10 with little data it matched BP without a backward pass and had the highest macro AUC of all methods. With more target data, under a larger domain shift and on strongly pretrained convolutional layers, BP and layer-local losses led.
+\end{enumerate}
+
+Section~\ref{sec:lr} reviews related work, Section~\ref{sec:data} the data, Section~\ref{sec:method} the method and comparators, Section~\ref{sec:impl} the protocol and implementation, Section~\ref{sec:metrics} the metrics, Section~\ref{sec:results} the results, Section~\ref{sec:further} further analyses and Section~\ref{sec:discussion} the discussion and limitations.
+
+%=====================================================================
+\section{Literature Review}\label{sec:lr}
+%=====================================================================
+
+Table~\ref{tab:lr} summarizes recent work from ranked venues in four themes: backpropagation-free credit assignment, backpropagation-free fine-tuning of large models, on-device and hardware learning, and fine-tuning dynamics.
+
+\begin{table*}[t]
+\caption{Summary of Recent Literature, Grouped by Theme}
+\label{tab:lr}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\renewcommand{\arraystretch}{1.12}
+\begin{tabular}{>{\raggedright\arraybackslash}p{1.9cm} >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{3.2cm} >{\raggedright\arraybackslash}p{2.5cm} >{\raggedright\arraybackslash}p{3.3cm} >{\raggedright\arraybackslash}p{2.8cm}}
+\toprule
+\textbf{Author(s), Year} & \textbf{Problem Addressed} & \textbf{Method / Approach} & \textbf{Dataset / Domain} & \textbf{Key Results} & \textbf{Limitations} \\
+\midrule
+\multicolumn{6}{l}{\textit{A. Backpropagation-free credit assignment}} \\
+Ren et al.~\cite{ren2023}, 2023 & Scaling backpropagation-free learning & Forward gradients with activity perturbation and many local greedy losses & MNIST, CIFAR-10, ImageNet & Matches BP on MNIST and CIFAR-10; best backpropagation-free result on ImageNet & Needs a local-loss architecture; training from scratch only \\
+Erdogan et al.~\cite{erdogan2025}, 2025 & Credit assignment without weight transport & Broadcast output error; layer losses penalize error--activity correlation (EBD) & Image classification benchmarks & Competitive with other error-broadcast methods & Training from scratch; fails to fine-tune BP-pretrained CNNs in our pilot \\
+Wu et al.~\cite{wu2026}, 2026 & Local vs.\ BP self-supervised learning & Layer-wise self-supervised losses with top-down feedback & CIFAR-10, STL-10, ImageNet & Best local rule matches BP self-supervised learning & Self-supervised; from scratch \\
+Lee \& Lee~\cite{lee2026}, 2026 & DFA cannot fine-tune BP-pretrained networks & Rebuild feedback from pretrained weights; re-initialize $\mathbf{W}=\bar{\mathbf{F}}\bar{\mathbf{F}}^{\top}$ (FWM) & CIFAR-100$\to$SVHN, ImageNette, STL-10; GLUE & 82.67\% vs.\ 74.70\% for DFA on CIFAR-100$\to$SVHN & Dense layers only; overwrites pretrained weights; trails BP \\
+\midrule
+\multicolumn{6}{l}{\textit{B. Backpropagation-free fine-tuning of large models}} \\
+Malladi et al.~\cite{malladi2023}, 2023 & Memory cost of fine-tuning language models & In-place zeroth-order SGD (MeZO) & Language models; NLP tasks & Within 1\% of fine-tuning on 7 of 11 tasks, using up to 12$\times$ less memory & Many forward passes; noisy, slow convergence \\
+Zhang et al.~\cite{zhang2024}, 2024 & Which zeroth-order optimizers suit fine-tuning & Benchmark of zeroth-order methods and fine-tuning schemes & Five LLM families, three task complexities & Identifies task alignment and forward gradients as key factors & Zeroth-order still trails first-order; LLM-specific \\
+\midrule
+\multicolumn{6}{l}{\textit{C. On-device and hardware learning}} \\
+Zhu et al.~\cite{zhu2023}, 2023 & Fine-tuning on edge devices & Compiled training graph with sparse backpropagation (PockEngine) & Microcontrollers, mobile CPU/GPU, Jetson & Up to 15$\times$ speed-up; LLaMA-2-7B at 550 tokens/s on Jetson AGX Orin & Still requires a backward pass \\
+Momeni et al.~\cite{momeni2023}, 2023 & Training physical networks without a model of the hardware & Model-free forward--forward local training (PhyLL) & Wave-based physical systems; vowel and image classification & Trains deep physical networks without knowledge of the physical layers & Local surrogate objective; small tasks; from scratch \\
+Ren et al.~\cite{renh2025}, 2025 & On-chip spiking-network training & Spiking DFA on a pipelined RRAM in-memory accelerator & Five neuromorphic datasets & $<$2\% accuracy loss; 1.1--10.5$\times$ faster, 1.37--2.1$\times$ less energy & Random feedback; training from scratch \\
+\midrule
+\multicolumn{6}{l}{\textit{D. Fine-tuning dynamics and feature distortion}} \\
+Trivedi et al.~\cite{trivedi2023}, 2023 & Safe, robust adaptation of pretrained models & Control feature distortion; modified linear probes against simplicity bias & Image classification under distribution shift & Better out-of-distribution generalization and safety & Assumes backpropagation \\
+Tomihari \& Sato~\cite{tomihari2024}, 2024 & Why linear probing then fine-tuning works & NTK analysis of LP-FT; head norm limits feature change & Language-model classification & Explains reduced feature distortion; calibration via temperature scaling & Assumes backpropagation \\
+\bottomrule
+\end{tabular}
+\end{table*}
+
+Table~\ref{tab:lr} points to four research gaps.
+\begin{itemize}
+\item[\textbf{G1}] Backpropagation-free rules are designed and evaluated for training from scratch. Standard DFA and EBD do not fine-tune BP-pretrained networks~\cite{lee2026}.
+\item[\textbf{G2}] The only fine-tuning remedy~\cite{lee2026} applies to dense layers only and replaces the pretrained weights. No existing method fine-tunes convolutional layers without backpropagation while keeping the pretrained weights.
+\item[\textbf{G3}] Memory-efficient alternatives either keep a backward graph~\cite{zhu2023} or estimate gradients from many noisy forward passes~\cite{malladi2023,zhang2024}.
+\item[\textbf{G4}] Limiting feature distortion has been studied for robust adaptation~\cite{trivedi2023,tomihari2024}, but not for backpropagation-free rules, whose feature updates differ from gradients.
+\end{itemize}
+OCF targets G1 and G2 directly and avoids both limitations in G3. Our displacement and robustness studies address G4.
+
+%=====================================================================
+\section{Dataset Description}\label{sec:data}
+%=====================================================================
+
+We use three public image-classification datasets (Table~\ref{tab:data}). CIFAR-100~\cite{krizhevsky2009} is the source (pretraining) task and CIFAR-10~\cite{krizhevsky2009} the primary target. SVHN~\cite{netzer2011}, the second target, has a larger domain shift and is the headline benchmark of FWM~\cite{lee2026}.
+
+\begin{table}[t]
+\caption{Datasets}
+\label{tab:data}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llccc@{}}
+\toprule
+\textbf{Dataset} & \textbf{Role} & \textbf{Classes} & \textbf{Image size} & \textbf{Train / Test} \\
+\midrule
+CIFAR-100~\cite{krizhevsky2009} & Source & 100 & $32{\times}32{\times}3$ & 50{,}000 / 10{,}000 \\
+CIFAR-10~\cite{krizhevsky2009} & Target & 10 & $32{\times}32{\times}3$ & 50{,}000 / 10{,}000 \\
+SVHN~\cite{netzer2011} & Target & 10 & $32{\times}32{\times}3$ & 73{,}257 / 26{,}032 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Partitioning.} Only the official training images are used; no official test set was loaded at any point (Fig.~\ref{fig:protocol}). The CIFAR training images are split, stratified by class, into a training partition (40{,}000), a development partition (5{,}000, used only to report source accuracy) and a protected assessment partition (5{,}000). Fine-tuning subsets of $n$ images per class ($n=500$, and $2{,}000$ for the data-scale study) are drawn from the training partition with a per-cell target seed. A disjoint set of 1{,}000 images per class from the same partition is split into a \emph{stopping half}, used only for selection, and a \emph{scoring half}, used only for reporting (5{,}000 images each). SVHN uses the same scheme, with a 7{,}326-image assessment partition.
+
+\textbf{Preprocessing.} Pixel values are scaled to $[0,1]$ and normalized per channel with the CIFAR-10 statistics (mean $(0.4914,0.4822,0.4465)$, standard deviation $(0.2470,0.2435,0.2616)$). Fine-tuning uses no data augmentation, so augmentation cannot blur the differences between rules.
+
+\textbf{Backbones.} Table~\ref{tab:backbones} lists the eight CIFAR-100 backbones. All share one architecture, so every rule runs on every backbone unchanged. The four weak backbones come from our pilots (MSE loss, Adam, no augmentation) and include one EBD-pretrained network~\cite{erdogan2025}. The four strong ones use a standard recipe: batch normalization, cross-entropy, SGD with Nesterov momentum, cosine decay over 60 epochs, weight decay $5{\times}10^{-4}$, and crop and flip augmentation. Batch normalization is then folded into frozen biases; the folded network must match the original to $10^{-9}$ (relative) on 1{,}000 development images before export. The development partition is never used for selection.
+
+\begin{table}[t]
+\caption{Pretrained CIFAR-100 Backbones Used in the Evaluation}
+\label{tab:backbones}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lllcr@{}}
+\toprule
+\textbf{Backbone} & \textbf{Rule} & \textbf{Recipe} & \textbf{Activation} & \textbf{Acc. (\%)} \\
+\midrule
+BP-tiny & BP & pilot, 1.5k updates & ReLU & 14.9 \\
+EBD & EBD & pilot, 25k updates & ReLU & 15.6 \\
+BP & BP & pilot, 25k updates & ReLU & 35.4 \\
+BP-leaky & BP & pilot, 25k updates & Leaky, 0.1 & 36.1 \\
+Strong-1/2/3 & BP & standard, 60 epochs & ReLU & 61.0 / 60.6 / 60.9 \\
+Strong-leaky & BP & standard, 60 epochs & Leaky, 0.1 & 61.7 \\
+\bottomrule
+\multicolumn{5}{@{}p{8.3cm}@{}}{\scriptsize CIFAR-100 development accuracy of the network as fine-tuned. Strong-1/2/3 differ only in source seed. The Report~1 pilot backbones not listed here (BP-short, BP-long, BP-leaky-0.3, the other BP and EBD seeds) and ResNet-20 were used in pilots only (Section~\ref{sec:limits}).}
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Methodology}\label{sec:method}
+%=====================================================================
+
+\subsection{Overview}
+
+Fig.~\ref{fig:arch} shows the proposed approach. A new readout is learned on the target task on top of a convolutional backbone pretrained on the source task. During fine-tuning, no error is propagated backward: the network output and error are broadcast to every layer, and each hidden layer updates using an online estimate of the covariance between its own activity and the network output.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  font=\footnotesize,
+  >={Stealth[length=1.8mm]},
+  blk/.style={draw, rounded corners=2pt, minimum width=16mm, minimum height=10mm, align=center, inner sep=2pt},
+  trk/.style={draw, rounded corners=2pt, minimum width=16mm, minimum height=8mm, align=center, font=\scriptsize, fill=orange!15},
+  fwd/.style={->, thick},
+  err/.style={->, thick, red!70!black, dashed},
+  sta/.style={->, thick, gray!70, densely dotted}
+]
+\node[blk, fill=gray!10] (x) {Image\\$\mathbf{x}$};
+\node[blk, fill=blue!12, right=7mm of x] (c1) {Conv1\\$\mathbf{W}_1$};
+\node[blk, fill=blue!12, right=7mm of c1] (c2) {Conv2\\$\mathbf{W}_2$};
+\node[blk, fill=blue!12, right=7mm of c2] (c3) {Conv3\\$\mathbf{W}_3$};
+\node[blk, fill=blue!12, right=7mm of c3] (f3) {FC3\\$\mathbf{W}_4$};
+\node[blk, fill=green!15, right=7mm of f3] (ro) {Readout\\$\mathbf{W}_{\mathrm{out}}$};
+\node[draw, circle, inner sep=1.2pt, right=10mm of ro] (sub) {$-$};
+\node[above=6mm of sub, font=\scriptsize] (y) {target $\mathbf{y}$};
+
+\draw[fwd] (x) -- (c1);
+\draw[fwd] (c1) -- node[above, font=\scriptsize]{$\mathbf{h}_1$} (c2);
+\draw[fwd] (c2) -- node[above, font=\scriptsize]{$\mathbf{h}_2$} (c3);
+\draw[fwd] (c3) -- node[above, font=\scriptsize]{$\mathbf{h}_3$} (f3);
+\draw[fwd] (f3) -- node[above, font=\scriptsize]{$\mathbf{h}_4$} (ro);
+\draw[fwd] (ro) -- node[above, font=\scriptsize]{$\hat{\mathbf{y}}$} (sub);
+\draw[fwd] (y) -- (sub);
+
+\foreach \i/\n in {1/c1,2/c2,3/c3,4/f3}{
+  \node[trk, below=10mm of \n] (t\i) {$\mathbf{F}_{\i}=$\\$\Cov(\hat{\mathbf{y}},\mathbf{h}_{\i})$};
+}
+
+\coordinate (bus) at ($(t1.south)+(0,-6mm)$);
+\draw[thick, red!70!black, dashed] (sub.south) |- (bus);
+\foreach \i in {1,2,3,4}{
+  \draw[err] (t\i.south |- bus) -- (t\i.south);
+}
+\draw[err] (ro.south |- bus) -- node[right, font=\scriptsize, inner sep=1pt]{$\mathbf{e}\,\mathbf{h}_4^{\top}$} (ro.south);
+
+\foreach \i/\n in {1/c1,2/c2,3/c3,4/f3}{
+  \draw[err] ([xshift=3mm]t\i.north) -- node[right, font=\scriptsize, inner sep=1pt]{$\boldsymbol{\delta}_{\i}$} ([xshift=3mm]\n.south);
+  \draw[sta] ([xshift=-3mm]\n.south) -- ([xshift=-3mm]t\i.north);
+}
+
+\node[font=\scriptsize, red!70!black, below=0.5mm] at ($(t2.south |- bus)!0.5!(t3.south |- bus)$) {broadcast: output $\hat{\mathbf{y}}$ and error $\mathbf{e}=\hat{\mathbf{y}}-\mathbf{y}$};
+
+\draw[decorate, decoration={brace, amplitude=4pt, raise=3pt}] (c1.north west) -- node[above=7pt, font=\scriptsize]{backbone pretrained on CIFAR-100 (source task)} (f3.north east);
+\draw[decorate, decoration={brace, amplitude=4pt, raise=3pt}] (ro.north west) -- node[above=7pt, font=\scriptsize]{new head} (ro.north east);
+
+\coordinate (leg) at ($(x.west |- bus)+(0,-9mm)$);
+\draw[fwd] (leg) -- ++(6mm,0) node[right, font=\scriptsize]{forward pass};
+\draw[err] ($(leg)+(32mm,0)$) -- ++(6mm,0) node[right, font=\scriptsize]{broadcast learning signal (no backward pass)};
+\draw[sta] ($(leg)+(98mm,0)$) -- ++(6mm,0) node[right, font=\scriptsize]{activity statistics used to track $\mathbf{F}_k$};
+\end{tikzpicture}
+\caption{Proposed architecture for OCF fine-tuning.
+(i) The convolutional backbone is pretrained on CIFAR-100, and a new readout for the target task is attached on top.
+(ii) The output $\hat{\mathbf{y}}$ and the error $\mathbf{e}$ are broadcast to every layer.
+(iii) The covariance $\mathbf{F}_k$ between the output and the activity $\mathbf{h}_k$ of hidden layer $k$ is tracked online (Eq.~\eqref{eq:ema}).
+(iv) Each layer's weights are updated with the local signal $\boldsymbol{\delta}_k$ (Eq.~\eqref{eq:ocf}), and the readout uses the local delta rule.
+Average pooling after Conv1 and Conv2 is not drawn.}
+\label{fig:arch}
+\end{figure*}
+
+\subsection{Network and Notation}
+
+The backbone has three convolutional layers (Conv1: $3{\to}128$ channels, $5{\times}5$; Conv2: $128{\to}64$, $5{\times}5$, each followed by $2{\times}2$ average pooling; Conv3: $64{\to}64$, $2{\times}2$, stride 2), a fully connected layer FC3 ($1024{\to}1024$) and a linear readout to $C$ classes. For hidden layer $k\in\{1,\dots,L\}$ with $L=4$,
+\begin{equation}
+\mathbf{u}_k=\mathbf{W}_k\ast\mathbf{h}_{k-1},\qquad \mathbf{h}_k=\phi(\mathbf{u}_k).
+\label{eq:forward}
+\end{equation}
+where $\mathbf{h}_0=\mathbf{x}$ is the input image, $\ast$ is convolution (matrix multiplication in FC3), $\mathbf{u}_k$ is the pre-activation and $\phi$ is ReLU or leaky ReLU. The readout, error and loss are
+\begin{equation}
+\hat{\mathbf{y}}=\mathbf{W}_{\mathrm{out}}\mathbf{h}_L,\qquad \mathbf{e}=\hat{\mathbf{y}}-\mathbf{y},\qquad \mathcal{L}=\tfrac{1}{C}\lVert\mathbf{e}\rVert_2^2,
+\label{eq:readout}
+\end{equation}
+where $\mathbf{y}\in\{0,1\}^C$ is the one-hot target and $\mathcal{L}$ is the mean-squared-error loss.
+
+BP updates $\mathbf{W}_k$ with the gradient $\nabla_{\mathbf{W}_k}\mathcal{L}\propto\boldsymbol{\delta}_k\mathbf{h}_{k-1}^{\top}$, where
+\begin{equation}
+\boldsymbol{\delta}^{\mathrm{BP}}_k=\big(\mathbf{J}_k^{\top}\mathbf{e}\big)\odot\phi'(\mathbf{u}_k),\qquad \mathbf{J}_k=\frac{\partial\hat{\mathbf{y}}}{\partial\mathbf{h}_k},
+\label{eq:bp}
+\end{equation}
+and $\odot$ is the element-wise product. Computing $\mathbf{J}_k^{\top}\mathbf{e}$ requires propagating $\mathbf{e}$ backward through every layer above $k$, using transposed weights.
+
+DFA~\cite{nokland2016} replaces $\mathbf{J}_k$ with a fixed random matrix $\mathbf{B}_k$:
+\begin{equation}
+\boldsymbol{\delta}^{\mathrm{DFA}}_k=\big(\mathbf{B}_k^{\top}\mathbf{e}\big)\odot\phi'(\mathbf{u}_k).
+\label{eq:dfa}
+\end{equation}
+
+\subsection{Output-Covariance Feedback}
+
+Instead of $\mathbf{J}_k$, OCF uses the centered covariance between the network output and the activity of layer $k$:
+\begin{equation}
+\mathbf{F}_k=\Cov(\hat{\mathbf{y}},\mathbf{h}_k)=\E\big[(\hat{\mathbf{y}}-\boldsymbol{\mu}_{\hat{y}})(\mathbf{h}_k-\boldsymbol{\mu}_k)^{\top}\big]\in\mathbb{R}^{C\times d_k}.
+\label{eq:cov}
+\end{equation}
+Here $d_k$ is the size of layer $k$, and $\boldsymbol{\mu}_{\hat{y}}$ and $\boldsymbol{\mu}_k$ are the corresponding means.
+
+$\mathbf{F}_k$ is initialized from 5{,}000 training examples at the start of fine-tuning and then tracked with an exponential moving average (EMA) of decay $\rho$. For a minibatch of $B$ examples with outputs $\hat{\mathbf{Y}}\in\mathbb{R}^{B\times C}$ and activities $\mathbf{H}_k\in\mathbb{R}^{B\times d_k}$,
+\begin{equation}
+\begin{aligned}
+\mathbf{M}_k&\leftarrow\rho\,\mathbf{M}_k+(1-\rho)\,\tfrac{1}{B}\hat{\mathbf{Y}}^{\top}\mathbf{H}_k,\\
+\boldsymbol{\mu}_{\hat{y}}&\leftarrow\rho\,\boldsymbol{\mu}_{\hat{y}}+(1-\rho)\,\overline{\hat{\mathbf{y}}},\qquad
+\boldsymbol{\mu}_k\leftarrow\rho\,\boldsymbol{\mu}_k+(1-\rho)\,\overline{\mathbf{h}}_k,\\
+\mathbf{F}_k&=\mathbf{M}_k-\boldsymbol{\mu}_{\hat{y}}\boldsymbol{\mu}_k^{\top},
+\end{aligned}
+\label{eq:ema}
+\end{equation}
+where overbars denote minibatch means.
+
+The local learning signal and the weight gradients are
+\begin{equation}
+\begin{aligned}
+\boldsymbol{\delta}^{\mathrm{OCF}}_k&=\lambda\,\big(\mathbf{F}_k^{\top}\mathbf{e}\big)\odot\phi'(\mathbf{u}_k),\qquad
+\nabla_k=\tfrac{1}{B}\textstyle\sum_{b}\boldsymbol{\delta}^{(b)}_k\mathbf{h}^{(b)\top}_{k-1},\\
+\nabla_{\mathrm{out}}&=\tfrac{1}{B}\textstyle\sum_{b}\mathbf{e}^{(b)}\mathbf{h}^{(b)\top}_{L},
+\end{aligned}
+\label{eq:ocf}
+\end{equation}
+where $\lambda$ is a fixed broadcast coefficient and $b$ indexes examples. In a convolutional layer, $\nabla_k$ is the correlation between the incoming activity and the masked signal, computed by a convolution. The gradients are passed to Adam~\cite{kingma2015}. Each layer uses only its incoming and outgoing activity plus the broadcast $\hat{\mathbf{y}}$ and $\mathbf{e}$; no downstream weights, derivatives, weight transport or injected noise are needed. Algorithm~\ref{alg:ocf} summarizes the procedure.
+
+\begin{algorithm}[t]
+\caption{OCF fine-tuning}\label{alg:ocf}
+\begin{algorithmic}[1]
+\Require pretrained weights $\{\mathbf{W}_k\}$, target data $\mathcal{D}$, learning rate $\eta$, decay $\rho$, coefficient $\lambda$
+\State Fit a fresh readout $\mathbf{W}_{\mathrm{out}}$ alone for $E_0$ epochs (linear probe)
+\State Initialize $\mathbf{M}_k$, $\boldsymbol{\mu}_{\hat{y}}$ and $\boldsymbol{\mu}_k$ from $\mathcal{D}$ at the warmed model
+\For{epoch $t=1,\dots,E$}
+  \For{each minibatch $(\mathbf{X},\mathbf{Y})\subset\mathcal{D}$}
+    \State Forward pass, Eqs.~\eqref{eq:forward}--\eqref{eq:readout}
+    \State Broadcast $\hat{\mathbf{Y}}$ and $\mathbf{E}=\hat{\mathbf{Y}}-\mathbf{Y}$ to every layer
+    \State Update $\mathbf{F}_k$ with Eq.~\eqref{eq:ema}
+    \State Compute $\boldsymbol{\delta}^{\mathrm{OCF}}_k$, $\nabla_k$ and $\nabla_{\mathrm{out}}$ with Eq.~\eqref{eq:ocf}
+    \State Update every unfrozen $\mathbf{W}_k$ and $\mathbf{W}_{\mathrm{out}}$ with Adam
+  \EndFor
+  \State Evaluate on the stopping half; keep the best epoch
+\EndFor
+\end{algorithmic}
+\end{algorithm}
+
+\subsection{Covariance Interpretation}
+The following proposition gives an exact relation between OCF and BP at the last hidden layer.
+
+\begin{proposition}\label{prop:cov}
+If the readout is affine, $\hat{\mathbf{y}} = \mathbf{W}_{\mathrm{out}}\mathbf{h}_L + \mathbf{c}$, then
+\begin{equation}
+\mathbf{F}_L=\Cov(\hat{\mathbf{y}},\mathbf{h}_L)=\mathbf{W}_{\mathrm{out}}\boldsymbol{\Sigma}_L,\qquad
+\mathbf{F}_L^{\top}\mathbf{e}=\boldsymbol{\Sigma}_L\big(\mathbf{W}_{\mathrm{out}}^{\top}\mathbf{e}\big),
+\label{eq:prop}
+\end{equation}
+where $\boldsymbol{\Sigma}_L=\Cov(\mathbf{h}_L)$ is symmetric positive semidefinite.
+\end{proposition}
+\begin{IEEEproof}
+$\Cov(\mathbf{W}_{\mathrm{out}}\mathbf{h}_L+\mathbf{c},\mathbf{h}_L)=\mathbf{W}_{\mathrm{out}}\E\big[(\mathbf{h}_L-\boldsymbol{\mu}_L)(\mathbf{h}_L-\boldsymbol{\mu}_L)^{\top}\big]=\mathbf{W}_{\mathrm{out}}\boldsymbol{\Sigma}_L$, because the constant $\mathbf{c}$ does not covary. The second identity follows by transposing and using $\boldsymbol{\Sigma}_L^{\top}=\boldsymbol{\Sigma}_L$.
+\end{IEEEproof}
+
+At the last hidden layer $\mathbf{J}_L=\mathbf{W}_{\mathrm{out}}$, so by Eq.~\eqref{eq:prop} the OCF signal is the BP signal of Eq.~\eqref{eq:bp} preconditioned by the activity covariance. Our test suite checks this identity numerically (relative tolerance $10^{-10}$). With the EMA of Eq.~\eqref{eq:ema}, the identity holds only approximately, because the estimate lags the current weights.
+
+For deeper layers there is no exact identity, but for Gaussian activity Stein's lemma~\cite{stein1981} gives
+\begin{equation}
+\Cov(\hat{\mathbf{y}},\mathbf{h}_k)=\E[\mathbf{J}_k]\,\boldsymbol{\Sigma}_k.
+\label{eq:stein}
+\end{equation}
+OCF therefore approximates the example-averaged BP signal, preconditioned by $\boldsymbol{\Sigma}_k=\Cov(\mathbf{h}_k)$. Unlike whitening, this preconditioning favors the high-variance directions of the pretrained representation, so OCF may move the weights less than BP; Section~\ref{sec:disp} tests this. A single matrix per layer also cannot represent example-dependent credit, which limits OCF when the target needs large, example-specific changes to early features (Section~\ref{sec:discussion}).
+
+\subsection{Comparison Methods}\label{sec:comparators}
+
+Fig.~\ref{fig:pathways} contrasts the learning-signal pathways, and Table~\ref{tab:methods} lists every method. All methods share the backbones, data, readout warm-up and optimizer.
+
+BP~\cite{rumelhart1986} (Eq.~\eqref{eq:bp}) is the reference, since it is the standard way to fine-tune. Following Report~1, we tune it on all layers with a separate convolutional learning rate, and on FC3 only, with the convolutional layers frozen, as a control (Section~\ref{sec:control}). DFA~\cite{nokland2016} (Eq.~\eqref{eq:dfa}) uses fixed random feedback matrices.
+
+Our local-loss comparator follows Mono-Forward~\cite{gong2025}. Each hidden block $k$ has a linear classifier $\mathbf{G}_k$ on a fixed summary of its activity ($2{\times}2$ average pooling for convolutional blocks, the activity itself for FC3). The block is updated with the gradient of its own error $\lVert\mathbf{G}_k s(\mathbf{h}_k)-\mathbf{y}\rVert^2$ with its input held fixed, so no error crosses a block boundary. The classifiers start at zero and are warmed on the frozen features in the same way as the readout.
+
+FWM~\cite{lee2026} rebuilds DFA feedback from the pretrained weights and re-initializes the network to match it. It is defined only for fully connected networks, so we run it on its own MLP benchmark (Section~\ref{sec:e1}). Kolen--Pollack feedback~\cite{kolen1994,akrout2019} was the planned fourth comparator, but our port failed a pre-declared from-scratch validity check: its outputs diverged, and its best accuracy was 13.9\% against a 42.4\% threshold. As declared, local losses took its place in the CNN evaluation. The linear probe trains only the readout. It is the baseline that every other method has to beat, and also their starting point.
+
+OCF itself is run on all hidden layers and on FC3 only (convolutional layers frozen). The stopping half chooses between the two variants, as it does for any other hyperparameter, and we report both.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  >={Stealth[length=1.5mm]},
+  lay/.style={draw, rounded corners=1.5pt, minimum width=13mm, minimum height=4.6mm, fill=blue!10, inner sep=1pt},
+  outn/.style={draw, rounded corners=1.5pt, minimum width=13mm, minimum height=4.6mm, fill=green!15, inner sep=1pt},
+  aux/.style={draw, rounded corners=1.5pt, minimum width=6mm, minimum height=4.2mm, inner sep=1pt},
+  fwd/.style={->, thick, black!70},
+  err/.style={->, thick, red!70!black, dashed},
+  sta/.style={->, thick, gray!70, densely dotted},
+  ttl/.style={font=\footnotesize\bfseries, align=center}
+]
+\newcommand{\ocfstack}[1]{%
+  \node[lay] (#1h1) at (0,0) {Conv1};
+  \node[lay, above=2.4mm of #1h1] (#1h2) {Conv2};
+  \node[lay, above=2.4mm of #1h2] (#1h3) {Conv3};
+  \node[lay, above=2.4mm of #1h3] (#1h4) {FC3};
+  \node[outn, above=3.4mm of #1h4] (#1o) {$\hat{\mathbf{y}}$,\ $\mathbf{e}$};
+  \draw[fwd] (#1h1) -- (#1h2);
+  \draw[fwd] (#1h2) -- (#1h3);
+  \draw[fwd] (#1h3) -- (#1h4);
+  \draw[fwd] (#1h4) -- (#1o);
+}
+% (a) BP
+\begin{scope}[xshift=0cm]
+\ocfstack{a}
+\draw[err] (ao.east) to[bend left=55] node[right, inner sep=1pt]{$\mathbf{W}_{\mathrm{out}}^{\top}$} (ah4.east);
+\draw[err] (ah4.east) to[bend left=55] node[right, inner sep=1pt]{$\mathbf{W}_4^{\top}$} (ah3.east);
+\draw[err] (ah3.east) to[bend left=55] node[right, inner sep=1pt]{$\mathbf{W}_3^{\top}$} (ah2.east);
+\draw[err] (ah2.east) to[bend left=55] node[right, inner sep=1pt]{$\mathbf{W}_2^{\top}$} (ah1.east);
+\node[ttl, above=2mm of ao] {(a) Backpropagation};
+\node[below=2mm of ah1, align=center, text width=34mm] {sequential backward pass through transposed weights};
+\end{scope}
+% (b) DFA
+\begin{scope}[xshift=4.5cm]
+\ocfstack{b}
+\coordinate (bbus) at ($(bh1.west)+(-6mm,0)$);
+\draw[thick, red!70!black, dashed] (bo.west) -| (bbus);
+\foreach \k in {1,2,3,4}{
+  \draw[err] (bbus |- bh\k.west) -- node[above, inner sep=0.5pt]{$\mathbf{B}_{\k}$} (bh\k.west);
+}
+\node[ttl, above=2mm of bo] {(b) DFA};
+\node[below=2mm of bh1, align=center, text width=34mm] {error broadcast through fixed random matrices};
+\end{scope}
+% (c) Local losses
+\begin{scope}[xshift=9cm]
+\ocfstack{c}
+\foreach \k in {1,2,3,4}{
+  \node[aux, fill=localgreen!20, right=4mm of ch\k] (cg\k) {$\mathbf{G}_{\k}$};
+  \draw[sta] ([yshift=0.8mm]ch\k.east) -- ([yshift=0.8mm]cg\k.west);
+  \draw[err] ([yshift=-0.8mm]cg\k.west) -- ([yshift=-0.8mm]ch\k.east);
+}
+\node[right=1mm of cg2, align=left] {own\\label\\loss};
+\node[ttl, above=2mm of co] {(c) Local losses};
+\node[below=2mm of ch1, align=center, text width=34mm] {each block learns from its own classifier's error};
+\end{scope}
+% (d) OCF
+\begin{scope}[xshift=14cm]
+\ocfstack{d}
+\foreach \k in {1,2,3,4}{
+  \node[aux, fill=orange!15, left=3mm of dh\k] (df\k) {$\mathbf{F}_{\k}$};
+  \draw[err] ([yshift=-0.8mm]df\k.east) -- ([yshift=-0.8mm]dh\k.west);
+  \draw[sta] ([yshift=0.8mm]dh\k.west) -- ([yshift=0.8mm]df\k.east);
+}
+\coordinate (dbus) at ($(df1.west)+(-3mm,0)$);
+\draw[thick, red!70!black, dashed] (do.west) -| (dbus);
+\foreach \k in {1,2,3,4}{
+  \draw[err] (dbus |- df\k.west) -- (df\k.west);
+}
+\node[ttl, above=2mm of do] {(d) OCF (proposed)};
+\node[below=2mm of dh1, align=center, text width=36mm] {error broadcast through tracked covariance $\mathbf{F}_k=\Cov(\hat{\mathbf{y}},\mathbf{h}_k)$};
+\end{scope}
+\end{tikzpicture}
+\caption{How each rule delivers credit to the hidden layers (forward pass solid, learning signal dashed red, activity statistics dotted grey).
+(a) BP is the only rule that needs a sequential backward pass and the transposed forward weights.
+(b) DFA broadcasts the error through fixed random matrices $\mathbf{B}_k$.
+(c) Local losses give each block an auxiliary classifier $\mathbf{G}_k$ and its own error.
+(d) OCF broadcasts the same error as DFA, but through a matrix $\mathbf{F}_k$ that each layer estimates from its own activity and the broadcast output, so the feedback is computed from the network being fine-tuned.}
+\label{fig:pathways}
+\end{figure*}
+
+\begin{table}[t]
+\caption{Methods Compared}
+\label{tab:methods}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{2.45cm}>{\raggedright\arraybackslash}p{2.4cm}ccc@{}}
+\toprule
+\textbf{Method} & \textbf{Feedback to layer $k$} & \textbf{BP-free} & \textbf{Conv.} & \textbf{Keeps $\mathbf{W}^0$} \\
+\midrule
+Backpropagation~\cite{rumelhart1986} & $\mathbf{J}_k^{\top}\mathbf{e}$, exact & $\times$ & \checkmark & \checkmark \\
+DFA~\cite{nokland2016} & $\mathbf{B}_k^{\top}\mathbf{e}$, fixed random & \checkmark & \checkmark & \checkmark \\
+Local losses~\cite{gong2025} & $\mathbf{G}_k^{\top}\mathbf{e}_k$, own classifier & \checkmark & \checkmark & \checkmark \\
+FWM~\cite{lee2026} & from decomposition of $\mathbf{W}^0$ & \checkmark & $\times$ & $\times$ \\
+Kolen--Pollack~\cite{kolen1994,akrout2019} & $\mathbf{B}_k^{\top}\mathbf{e}$, learned & \checkmark & \checkmark & \checkmark \\
+Linear probe & none (readout only) & \checkmark & -- & \checkmark \\
+\textbf{OCF (proposed)} & $\mathbf{F}_k^{\top}\mathbf{e}$, tracked online & \checkmark & \checkmark & \checkmark \\
+\bottomrule
+\multicolumn{5}{@{}p{8.3cm}@{}}{\scriptsize FWM runs on its fully connected benchmark only. Kolen--Pollack failed its validity check and was replaced by local losses in the CNN evaluation.}
+\end{tabular}
+\end{table}
+
+\subsection{Novelty}
+
+OCF differs from existing backpropagation-free rules in three ways. DFA's feedback is random and Kolen--Pollack's is learned by an extra rule, whereas OCF's is a statistic of the network's own activity and output that every layer can compute. Unlike FWM~\cite{lee2026}, OCF needs neither dense layers nor a reconstruction of the pretrained weights, and Proposition~\ref{prop:cov} characterizes it at the last hidden layer. Compared with EBD~\cite{erdogan2025}, OCF drops the label term $\Cov(\mathbf{y},\mathbf{h}_k)$; in our pilot, that term was negatively aligned with the task gradient in three of the four hidden layers of BP-pretrained networks.
+
+%=====================================================================
+\section{Experimental Protocol and Implementation}\label{sec:impl}
+%=====================================================================
+
+\textbf{Hardware.} All experiments ran on one workstation: an NVIDIA GeForce RTX 5070 GPU (12\,GB), an Intel Core i5-12400F CPU and 32\,GB of RAM, under Windows~11 Pro.
+
+\textbf{Software.} Python 3.12.10, PyTorch 2.14.0~\cite{paszke2019} with CUDA 13.0 and cuDNN 9.24, NumPy 2.5.2 and pytest. The learning rules, data partitioning, selection, locking and audit tools form a custom PyTorch library covered by 191 automated tests, including a numerical check of Proposition~\ref{prop:cov} (relative tolerance $10^{-10}$). Networks run in IEEE float32 with float64 feedback statistics; TF32 is disabled and convolutions are deterministic.
+
+\textbf{Configuration and grids.} Table~\ref{tab:hyper} lists the training configuration. Every method has its own learning-rate grid in half-decade steps. The selected arm and epoch maximize stopping-half accuracy (epoch $\geq 2$; ties go to the earlier epoch, then the smaller rate). Where a method was selected at the edge of its grid, the grid was extended by one step at that end, for OCF and its comparators alike (study G in Table~\ref{tab:experiments}); a selection at the new edge is reported, not extended again.
+
+\begin{table}[t]
+\caption{Training Configuration}
+\label{tab:hyper}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{3.1cm}>{\raggedright\arraybackslash}p{5.1cm}@{}}
+\toprule
+\textbf{Setting} & \textbf{Value} \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{Fine-tuning (target)}} \\
+Training images & 500 per class (2{,}000 in the data-scale study) \\
+Validation & 1{,}000 per class: stopping and scoring halves \\
+Batch size, steps/epoch & 16; 312 (500 per class) \\
+Loss & MSE on one-hot targets \\
+Readout warm-up & 30 epochs, Adam, $10^{-3}$ \\
+Adaptation & 40 epochs, Adam, no weight decay, evaluated every 2 epochs \\
+OCF decay $\rho$, coefficient $\lambda$ & 0.99, 0.1; $\mathbf{F}_k$ initialized from 5{,}000 images \\
+\midrule
+\multicolumn{2}{@{}l}{\textit{Learning-rate grids (after the extension)}} \\
+BP, all layers & conv.\ $3{\times}10^{-5}$--$3{\times}10^{-3}$; FC3 and readout $10^{-4}$ \\
+BP, FC3 only & $10^{-4}$--$10^{-3}$ \\
+OCF, all layers / FC3 only & $3{\times}10^{-6}$--$3{\times}10^{-4}$ / $3{\times}10^{-5}$--$10^{-3}$ \\
+DFA & $10^{-6}$--$10^{-4}$ \\
+Local losses & $10^{-5}$--$10^{-3}$ \\
+Linear probe & $10^{-4}$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\textbf{Pre-registration and the held-out lock.} Fig.~\ref{fig:protocol} shows the evaluation pipeline. Before each study, we wrote down its protocol, grids and reading rules and recorded their SHA-256 hash, so any later change would be visible. A comparison $\Delta=\mathrm{OCF}-X$ in scoring-half accuracy reads as a \emph{win} if $\Delta>+0.5$ points, a \emph{loss} if $\Delta<-0.5$ and a \emph{tie} otherwise. Across the three Strong ReLU source seeds we also report the mean with a 95\% $t$ interval. Once all selections were final, a lock file recorded every selected checkpoint with its hash, and each target's assessment partition was read once under that lock. Every read is recorded in an append-only access log, and the code refuses a second read under the same lock. There were two locks: the first covered the initial studies and the second the extended-grid, second-seed and data-scale selections. All held-out numbers in this report come from the second lock.
+
+\textbf{Audit.} Every summary re-evaluates the selected checkpoints and stops if more than two predictions differ from the logged ones. This check caught one error in our audit scripts, which had re-evaluated with TF32 convolutions. After the fix, every selection reproduces with zero differing predictions; no training run was affected.
+
+\begin{figure*}[t]
+\centering
+\begin{tikzpicture}[
+  font=\scriptsize,
+  >={Stealth[length=1.6mm]},
+  part/.style={draw, minimum height=7mm, align=center, inner sep=1pt},
+  stp/.style={draw, rounded corners=2pt, fill=gray!8, minimum height=10mm, text width=19mm, align=center, inner sep=2pt},
+  hsh/.style={draw, rounded corners=2pt, fill=orange!15, minimum height=10mm, text width=19mm, align=center, inner sep=2pt},
+  fwd/.style={->, thick, black!70}
+]
+% partition bar (CIFAR training images, 50,000)
+\node[part, fill=blue!10, minimum width=96mm, anchor=west] (tr) at (0,0) {training partition, 40{,}000};
+\node[part, fill=gray!15, minimum width=12mm, anchor=west] (dev) at (tr.east) {dev.\\5{,}000};
+\node[part, fill=red!12, minimum width=12mm, anchor=west] (as) at (dev.east) {assess.\\5{,}000};
+\node[anchor=south west, font=\footnotesize\bfseries] at ($(tr.north west)+(0,1mm)$) {Official CIFAR training images (50{,}000); the official test set is never loaded};
+\draw[decorate, decoration={brace, mirror, amplitude=3pt, raise=2pt}] ($(tr.south west)+(1mm,0)$) -- node[below=5pt, align=center]{fine-tuning subset\\500 or 2{,}000 per class} ($(tr.south west)+(38mm,0)$);
+\draw[decorate, decoration={brace, mirror, amplitude=3pt, raise=2pt}] ($(tr.south west)+(42mm,0)$) -- node[below=5pt, align=center]{stopping half\\5{,}000: selects} ($(tr.south west)+(68mm,0)$);
+\draw[decorate, decoration={brace, mirror, amplitude=3pt, raise=2pt}] ($(tr.south west)+(70mm,0)$) -- node[below=5pt, align=center]{scoring half\\5{,}000: reports} ($(tr.south west)+(95mm,0)$);
+\draw[decorate, decoration={brace, mirror, amplitude=3pt, raise=2pt}] (dev.south west) -- node[below=5pt, align=center]{source acc.\\only} (dev.south east);
+\draw[decorate, decoration={brace, mirror, amplitude=3pt, raise=2pt}] (as.south west) -- node[below=5pt, align=center]{read once\\per lock} (as.south east);
+% pipeline
+\node[stp, anchor=west] (p1) at (0,-25mm) {protocol, grids and reading rules written};
+\node[hsh, right=3mm of p1] (p2) {SHA-256 hash recorded before any run};
+\node[stp, right=3mm of p2] (p3) {all arms run (40 epochs, every 2 evaluated)};
+\node[stp, right=3mm of p3] (p4) {select arm and epoch on the stopping half};
+\node[stp, right=3mm of p4] (p5) {read $\Delta$ on the scoring half ($\pm0.5$ rule)};
+\node[hsh, right=3mm of p5] (p6) {lock: hash every selected checkpoint};
+\node[stp, fill=red!12, right=3mm of p6] (p7) {one logged read of the assessment partition};
+\foreach \a/\b in {p1/p2,p2/p3,p3/p4,p4/p5,p5/p6,p6/p7}{ \draw[fwd] (\a) -- (\b); }
+\end{tikzpicture}
+\caption{Data partitioning (top) and the evaluation pipeline (bottom).
+(i) Selection uses only the stopping half and reporting only the scoring half.
+(ii) The assessment partition stays untouched until every selection is locked; it is then read once, and the read is logged.
+(iii) SVHN uses the same scheme, with a 7{,}326-image assessment partition.}
+\label{fig:protocol}
+\end{figure*}
+
+\textbf{Studies.} Table~\ref{tab:experiments} lists all the studies. Together they comprise 1{,}024 fine-tuning arms, run sequentially on the one GPU in about 37 hours.
+
+\begin{table}[t]
+\caption{Studies Run for This Report}
+\label{tab:experiments}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.5pt}
+\begin{tabular}{@{}>{\raggedright\arraybackslash}p{1.65cm}>{\raggedright\arraybackslash}p{4.9cm}r@{}}
+\toprule
+\textbf{Study} & \textbf{Question} & \textbf{Arms} \\
+\midrule
+E2b, S & All rules on 8 CIFAR-10 and 5 SVHN backbones (seed 54) & 234 \\
+Control & BP on FC3 only, strong backbones & 8 \\
+G & One-step grid extension wherever any method sat at an edge & 95 \\
+T2 & Every cell repeated with target seed 43 & 337 \\
+D & 2{,}000 images per class, two backbones & 50 \\
+E3 & Corruption robustness of the selected checkpoints & -- \\
+E1 & FWM's MLP benchmark, 2 targets $\times$ 3 seeds & 300 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Evaluation Metrics}\label{sec:metrics}
+%=====================================================================
+
+We evaluate on $N$ images from $C$ classes; the predicted label of image $i$ is $\arg\max_c\hat{y}_{ic}$. For class $c$, $\mathrm{TP}_c$, $\mathrm{FP}_c$ and $\mathrm{FN}_c$ count images labeled $c$ and predicted as $c$, predicted as $c$ but labeled otherwise, and labeled $c$ but predicted otherwise. We report five metrics, all studied in the course. Accuracy is computed over all images. The other four are macro averages that weight every class equally:
+\begin{align}
+\mathrm{Acc}&=\tfrac{1}{N}\textstyle\sum_{i=1}^{N}\mathbb{I}\big[\arg\max_c\hat{y}_{ic}=y_i\big], \label{eq:acc}\\
+\mathrm{P}&=\tfrac{1}{C}\textstyle\sum_{c=1}^{C}\tfrac{\mathrm{TP}_c}{\mathrm{TP}_c+\mathrm{FP}_c}, \label{eq:prec}\\
+\mathrm{R}&=\tfrac{1}{C}\textstyle\sum_{c=1}^{C}\tfrac{\mathrm{TP}_c}{\mathrm{TP}_c+\mathrm{FN}_c}, \label{eq:rec}\\
+\mathrm{F1}&=\tfrac{1}{C}\textstyle\sum_{c=1}^{C}\tfrac{2\,\mathrm{P}_c\mathrm{R}_c}{\mathrm{P}_c+\mathrm{R}_c}, \label{eq:f1}\\
+\mathrm{AUC}&=\tfrac{1}{C}\textstyle\sum_{c=1}^{C}\mathrm{AUC}_c. \label{eq:auc}
+\end{align}
+Here $\mathbb{I}[\cdot]$ is the indicator function. $\mathrm{P}_c$, $\mathrm{R}_c$ and $\mathrm{AUC}_c$ are the per-class precision, recall and one-vs-rest area under the ROC curve, the last computed from the raw outputs $\hat{y}_{ic}$. The scoring halves are class-balanced, so macro recall there equals accuracy.
+
+We also report three secondary measures. The relative weight displacement of layer $k$ at the selected checkpoint is
+\begin{equation}
+D_k=\lVert\mathbf{W}_k-\mathbf{W}_k^{0}\rVert_F\,/\,\lVert\mathbf{W}_k^{0}\rVert_F,
+\label{eq:disp}
+\end{equation}
+where $\mathbf{W}_k^0$ are the pretrained weights. Corruption robustness is the drop from clean accuracy under 5 corruption types (Gaussian noise, Gaussian blur, contrast, additive brightness and JPEG compression) at 5 severities, following~\cite{hendrycks2019}. Training cost is the wall-clock time per epoch and the peak GPU memory.
+
+%=====================================================================
+\section{Results}\label{sec:results}
+%=====================================================================
+
+Unless stated otherwise, every number below is a two-target-seed mean (seeds 54 and 43) on the scoring half, using the extended-grid selections. Held-out numbers come from the single read under the second lock.
+
+\subsection{Comparison with DFA and the Linear Probe}\label{sec:cifar}
+
+\begin{table*}[t]
+\caption{Accuracy (\%) on the Target Tasks: Two-Seed Means on the Scoring Half, 500 Images per Class}
+\label{tab:main}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.6pt}
+\begin{tabular}{@{}lrrrrrrl@{\hskip 14pt}rrrrrl@{}}
+\toprule
+& \multicolumn{7}{c}{\textbf{CIFAR-100$\to$CIFAR-10}} & \multicolumn{6}{c}{\textbf{CIFAR-100$\to$SVHN}} \\
+\cmidrule(lr){2-8}\cmidrule(lr){9-14}
+\textbf{Backbone} & \textbf{Src.} & \textbf{Probe} & \textbf{BP} & \textbf{DFA} & \textbf{Local} & \textbf{OCF} & \textbf{var.} & \textbf{Probe} & \textbf{BP} & \textbf{DFA} & \textbf{Local} & \textbf{OCF} & \textbf{var.} \\
+\midrule
+BP-tiny & 14.9 & 44.06 & 50.74 & 43.84 & \textbf{54.93} & 52.22 & all & 38.49 & 83.03 & 36.31 & \textbf{83.27} & 80.16 & all \\
+EBD & 15.6 & 45.26 & 51.71 & 43.56 & \textbf{55.34} & 52.63 & all & -- & -- & -- & -- & -- & \\
+BP & 35.4 & 44.31 & 54.31 & 43.95 & \textbf{57.98} & 52.37 & mix & 45.55 & 81.87 & 45.71 & \textbf{82.55} & 79.68 & all \\
+BP-leaky & 36.1 & 53.17 & 57.95 & 52.84 & \textbf{58.53} & 57.11 & all & 66.35 & \textbf{84.71} & 62.85 & 83.17 & 80.40 & all \\
+Strong-1 & 61.0 & 67.79 & 70.72 & 65.36 & 70.55 & \textbf{71.28} & FC3 & 68.64 & \textbf{85.54} & 67.09 & 84.67 & 75.27 & mix \\
+Strong-2 & 60.6 & 68.81 & 71.36 & 66.32 & 70.75 & \textbf{71.74} & FC3 & -- & -- & -- & -- & -- & \\
+Strong-3 & 60.9 & 68.72 & 70.99 & 65.83 & 70.85 & \textbf{71.42} & FC3 & -- & -- & -- & -- & -- & \\
+Strong-leaky & 61.7 & 68.97 & \textbf{70.86} & 65.95 & 70.58 & 70.49 & FC3 & 70.71 & \textbf{85.27} & 69.05 & 84.94 & 78.11 & FC3 \\
+\bottomrule
+\multicolumn{14}{@{}p{16cm}@{}}{\scriptsize Src.: CIFAR-100 source accuracy. var.: the OCF variant selected on the stopping half in both seeds (all layers or FC3 only; ``mix'' = different variants in the two seeds). Bold: best of the five methods. SVHN ran on five of the eight backbones.}
+\end{tabular}
+\end{table*}
+
+\begin{table*}[t]
+\caption{OCF Minus Each Comparator (Accuracy Points): Two-Seed Means on the Scoring Half (S) and the Held-Out Assessment Partition (H)}
+\label{tab:delta}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrrr@{\hskip 16pt}rrrrrr@{}}
+\toprule
+& \multicolumn{6}{c}{\textbf{CIFAR-100$\to$CIFAR-10}} & \multicolumn{6}{c}{\textbf{CIFAR-100$\to$SVHN}} \\
+\cmidrule(lr){2-7}\cmidrule(lr){8-13}
+& \multicolumn{2}{c}{\textbf{vs DFA}} & \multicolumn{2}{c}{\textbf{vs Local}} & \multicolumn{2}{c}{\textbf{vs BP}} & \multicolumn{2}{c}{\textbf{vs DFA}} & \multicolumn{2}{c}{\textbf{vs Local}} & \multicolumn{2}{c}{\textbf{vs BP}} \\
+\textbf{Backbone} & S & H & S & H & S & H & S & H & S & H & S & H \\
+\midrule
+BP-tiny & +8.38 & +8.32 & $-$2.71 & $-$0.97 & +1.48 & +1.56 & +43.85 & +43.59 & $-$3.11 & $-$2.33 & $-$2.87 & $-$2.95 \\
+EBD & +9.07 & +9.45 & $-$2.71 & $-$3.46 & +0.92 & +1.16 & -- & -- & -- & -- & -- & -- \\
+BP & +8.42 & +9.07 & $-$5.61 & $-$3.63 & $-$1.94 & $-$0.88 & +33.97 & +32.05 & $-$2.87 & $-$2.20 & $-$2.19 & $-$2.72 \\
+BP-leaky & +4.27 & +5.08 & $-$1.42 & +0.09 & $-$0.84 & $-$0.44 & +17.55 & +18.08 & $-$2.77 & $-$3.35 & $-$4.31 & $-$4.48 \\
+Strong-1 & +5.92 & +5.70 & +0.73 & +0.67 & +0.56 & +0.49 & +8.18 & +8.26 & $-$9.40 & $-$9.51 & $-$10.27 & $-$9.72 \\
+Strong-2 & +5.42 & +4.85 & +0.99 & +1.25 & +0.38 & +0.24 & -- & -- & -- & -- & -- & -- \\
+Strong-3 & +5.59 & +5.35 & +0.57 & +0.28 & +0.43 & +0.14 & -- & -- & -- & -- & -- & -- \\
+Strong-leaky & +4.54 & +4.03 & $-$0.09 & $-$0.40 & $-$0.37 & $-$1.19 & +9.06 & +8.51 & $-$6.83 & $-$6.05 & $-$7.16 & $-$7.21 \\
+\bottomrule
+\multicolumn{13}{@{}p{16cm}@{}}{\scriptsize Strong ReLU backbones pooled on the scoring half (mean and 95\% $t$ interval across the three source seeds, $df=2$): vs DFA $+5.64$ $[+5.01,+6.27]$; vs Local $+0.76$ $[+0.24,+1.29]$; vs BP $+0.46$ $[+0.23,+0.69]$. Win/tie/loss threshold: $\pm0.5$ points.}
+\end{tabular}
+\end{table*}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_deltas.pdf}
+\caption{OCF minus BP (squares) and minus local losses (triangles) on the scoring half. Large markers are two-seed means; the small connected dots are the two individual seeds. The shaded band is the pre-declared tie region ($\pm0.5$ points). In the CIFAR-10 panel, the backbones below the divider are the strongly pretrained ones.}
+\label{fig:deltas}
+\end{figure*}
+
+Tables~\ref{tab:main} and~\ref{tab:delta} and Fig.~\ref{fig:deltas} give the main comparison. A backpropagation-free fine-tuning rule is only useful if it does better than training a new readout on frozen features. OCF improves on the linear probe on every backbone and both targets, by 1.5--8.2 points on CIFAR-10 and by 6.6--41.7 points on SVHN. DFA stays below the linear probe on all eight CIFAR-10 backbones, so OCF beats DFA in every cell, by 4.3--9.1 points on the CIFAR-10 scoring half and 4.0--9.5 points on the held-out partition, and the two seeds agree in sign each time.
+
+\subsection{Comparison with Backpropagation on CIFAR-10}
+
+With 500 images per class, OCF and BP reach the same average accuracy on CIFAR-10: 62.41\% and 62.33\% on the scoring half, and 63.73\% and 63.60\% on the held-out partition (Table~\ref{tab:five}). The comparison depends on the backbone. On the two weakest backbones, BP-tiny and EBD, OCF is ahead by 1.48 and 0.92 points (1.56 and 1.16 held-out). On the Strong ReLU backbones the pooled difference is $+0.46$ $[+0.23,+0.69]$, inside the $\pm0.5$ tie band, although the interval excludes zero. BP leads on the mid-strength BP backbone by 1.94 points (0.88 held-out). On BP-leaky it leads on the scoring half by 0.84 points, but the held-out difference ($-0.44$) is a tie and the two seeds disagree in sign.
+
+Layer-local losses are ahead of OCF on the four weak backbones, by 1.4--5.6 points, and behind it on three of the four strong ones (pooled $+0.76$ $[+0.24,+1.29]$).
+
+\begin{table*}[t]
+\caption{Five Metrics (\%), Mean over Backbones and the Two Target Seeds (16 CIFAR-10 and 10 SVHN Cells per Method)}
+\label{tab:five}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}llrrrrr@{\hskip 14pt}rrrrr@{}}
+\toprule
+& & \multicolumn{5}{c}{\textbf{CIFAR-100$\to$CIFAR-10}} & \multicolumn{5}{c}{\textbf{CIFAR-100$\to$SVHN}} \\
+\cmidrule(lr){3-7}\cmidrule(lr){8-12}
+\textbf{Set} & \textbf{Method} & \textbf{Acc} & \textbf{P} & \textbf{R} & \textbf{F1} & \textbf{AUC} & \textbf{Acc} & \textbf{P} & \textbf{R} & \textbf{F1} & \textbf{AUC} \\
+\midrule
+Scoring & Linear probe & 57.64 & 57.32 & 57.64 & 57.25 & 88.05 & 57.95 & 57.52 & 57.95 & 57.21 & 85.61 \\
+half & BP & 62.33 & 62.38 & 62.33 & 62.20 & 89.49 & \textbf{84.08} & \textbf{84.14} & \textbf{84.08} & \textbf{84.07} & 96.63 \\
+& DFA & 55.96 & 55.58 & 55.96 & 55.44 & 87.29 & 56.20 & 56.50 & 56.20 & 55.49 & 85.03 \\
+& Local losses & \textbf{63.69} & \textbf{63.82} & \textbf{63.69} & \textbf{63.59} & 90.01 & 83.72 & 83.87 & 83.72 & 83.72 & \textbf{96.76} \\
+& \textbf{OCF} & 62.41 & 62.52 & 62.41 & 62.12 & \textbf{90.88} & 78.72 & 79.11 & 78.72 & 78.68 & 95.41 \\
+\midrule
+Held-out & Linear probe & 58.93 & 58.59 & 58.93 & 58.56 & 88.43 & 59.13 & 56.43 & 57.62 & 56.39 & 85.91 \\
+& BP & 63.60 & 63.56 & 63.60 & 63.43 & 89.89 & \textbf{84.46} & \textbf{83.01} & \textbf{83.98} & \textbf{83.42} & 96.60 \\
+& DFA & 57.25 & 56.84 & 57.25 & 56.74 & 87.73 & 56.94 & 55.17 & 55.87 & 54.31 & 85.33 \\
+& Local losses & \textbf{64.50} & \textbf{64.54} & \textbf{64.50} & \textbf{64.36} & 90.25 & 83.73 & 82.30 & 83.36 & 82.68 & \textbf{96.64} \\
+& \textbf{OCF} & 63.73 & 63.82 & 63.73 & 63.44 & \textbf{91.21} & 79.04 & 77.52 & 78.15 & 77.51 & 95.48 \\
+\bottomrule
+\multicolumn{12}{@{}p{16cm}@{}}{\scriptsize P, R, F1, AUC: macro averages (Eqs.~\eqref{eq:prec}--\eqref{eq:auc}). The held-out set is the assessment partition (CIFAR-10: 5{,}000 images; SVHN: 7{,}326, not class-balanced), read once under the second lock.}
+\end{tabular}
+\end{table*}
+
+\subsection{All Five Metrics}
+
+Table~\ref{tab:five} averages the five metrics over backbones and seeds. Macro precision and macro F1 order the methods as accuracy does, except that BP edges OCF in scoring-half macro F1 on CIFAR-10 (62.20 against 62.12). Macro AUC orders them differently on CIFAR-10. OCF has the highest value of the five methods (90.88 on the scoring half, 91.21 held-out), 1.3--1.4 points above BP and also above local losses, although its accuracy only ties BP. On SVHN, OCF's macro AUC (95.4) is 1.2 points below BP's (96.6), whereas its accuracy is 5.4 points below.
+
+\subsection{Training Dynamics}
+
+\begin{figure*}[t]
+\centering
+\includegraphics[width=\textwidth]{figures/fig_curves.pdf}
+\caption{Scoring-half accuracy during fine-tuning for the arms selected on the stopping half (target seed 54). Markers show the selected epoch. Epoch 0 is the warmed readout, shared by all methods.}
+\label{fig:curves}
+\end{figure*}
+
+Fig.~\ref{fig:curves} plots scoring-half accuracy during fine-tuning. OCF's accuracy rises over the first epochs and then stays level. DFA never reaches the linear probe and then declines; on BP-tiny it falls to chance (10\%).
+
+We attribute DFA's collapse to the fine-tuning failure that Lee and Lee~\cite{lee2026} describe. Our DFA implementation learns from scratch (40.7\% on CIFAR-10 after 30 epochs with an unwarmed readout). It collapsed in every run where the readout had first been fitted to the pretrained features, and every fine-tuning run starts that way. DFA is also selected at the smallest rate of its extended grid ($10^{-6}$) in 25 of the 26 seed--backbone cells, so in practice it barely trains.
+
+\subsection{Strong Backbones and the FC3-Only Control}\label{sec:control}
+
+On every strong CIFAR-10 backbone, in both seeds, the stopping half selects the FC3-only OCF variant, which leaves the convolutional layers at their pretrained values. All-layer OCF is 1.5--2.5 points lower (Table~\ref{tab:control}). We therefore ran BP restricted to the same layers as a pre-registered control.
+
+BP on FC3 only beats full BP in all eight strong-backbone cells, by 0.3--1.8 points, so on these backbones the best target model tunes only FC3 and the readout. BP on FC3 only also beats OCF on FC3 only, by 0.86 points pooled and on three of the four backbones; on held-out data the two are tied on two backbones. On strongly pretrained CNNs, OCF's result is thus an update of the fully connected layer that comes within about one point of BP's update of the same layer. It gives no evidence that OCF improves strongly pretrained convolutional layers. Both FC3-only methods were mostly selected at the top edge ($10^{-3}$) of their extended grids.
+
+\begin{table}[t]
+\caption{FC3-Only Control on the Strong CIFAR-10 Backbones (Two-Seed Mean Accuracy, \%)}
+\label{tab:control}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{2.6pt}
+\begin{tabular}{@{}lrrrrrr@{}}
+\toprule
+\textbf{Backbone} & \textbf{OCF} & \textbf{OCF} & \textbf{BP} & \textbf{BP} & \multicolumn{2}{c}{\textbf{OCF FC3 $-$ BP FC3}} \\
+& \textbf{FC3} & \textbf{all} & \textbf{FC3} & \textbf{all} & S & H \\
+\midrule
+Strong-1 & 71.28 & 69.45 & \textbf{71.77} & 70.72 & $-$0.49 & +0.24 \\
+Strong-2 & 71.74 & 70.27 & \textbf{72.57} & 71.36 & $-$0.83 & +0.08 \\
+Strong-3 & 71.42 & 68.96 & \textbf{72.69} & 70.99 & $-$1.27 & $-$0.71 \\
+Strong-leaky & 70.49 & 68.00 & \textbf{71.97} & 70.86 & $-$1.48 & $-$1.13 \\
+\bottomrule
+\multicolumn{7}{@{}p{8.4cm}@{}}{\scriptsize S: scoring half; H: held-out partition. Strong ReLU pooled (S): $-0.86$ $[-1.83,+0.11]$.}
+\end{tabular}
+\end{table}
+
+\subsection{Larger Domain Shift and More Data}\label{sec:limits-results}
+
+On SVHN, OCF still improves on the linear probe by 6.6--41.7 points and on DFA by 8--44 points, but BP and local losses are ahead of it on every backbone. BP leads by 2.2--4.3 points on the weak backbones and by 7.2--10.3 points on the strong ones. The seeds agree in sign throughout, and the held-out partition gives the same reading in every SVHN cell.
+
+With 2{,}000 images per class (one target seed; Fig.~\ref{fig:scale}), every method except DFA on BP-tiny improves, and OCF gains 7.0--10.7 points. BP gains more. OCF's difference from BP moves from $+0.64$ to $-1.82$ on BP-tiny and from $+0.02$ to $-2.02$ on Strong-1. On held-out data the two differences are $-0.12$, a tie, and $-1.86$. The readings against DFA, local losses and the probe stay the same. By the pre-declared definition, OCF's parity with BP does not hold at this data scale.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_scale.pdf}
+\caption{Scoring-half accuracy with 500 and 2{,}000 target images per class (target seed 54). With four times more data, BP overtakes OCF on both backbones.}
+\label{fig:scale}
+\end{figure}
+
+\subsection{Weight Displacement}\label{sec:disp}
+
+Fig.~\ref{fig:disp} shows the relative displacement $D_k$ (Eq.~\eqref{eq:disp}) at the selected checkpoints, with OCF in its all-layer variant. On SVHN, BP moves Conv2 and Conv3 1.7--5.2 times further than OCF on every backbone (Conv2 on Strong-1: 3.15 against 0.88), and local losses move them further than BP on four of the five backbones. Together with OCF's accuracy gap on SVHN, this suggests that the target needs large convolutional changes that OCF's covariance-weighted signal does not produce.
+
+On CIFAR-10 the ratios vary. BP moves the convolutional layers 2.7--3.5 times further than OCF on BP-tiny and by similar amounts (0.7--1.7 times) on EBD, BP and BP-leaky. On the strong backbones, where all-layer OCF is not the selected variant, the ratio ranges from 0.2 to 10. DFA's displacement stays at or below 0.025 in every layer, consistent with its selection at the smallest rate.
+
+\begin{figure}[t]
+\centering
+\includegraphics[width=\columnwidth]{figures/fig_displacement.pdf}
+\caption{Relative weight displacement $D_k$ per layer at the selected checkpoints (log scale, target seed 54). OCF is shown as its all-layer variant.}
+\label{fig:disp}
+\end{figure}
+
+%=====================================================================
+\section{Further Analyses}\label{sec:further}
+%=====================================================================
+
+\textbf{Robustness to corruptions.} We applied 25 corruption settings (5 types $\times$ 5 severities) to the CIFAR-10 scoring half and measured the accuracy drop of the selected OCF and BP checkpoints (target seed 54). The two drops differ by less than 0.5 points on five of the eight backbones. OCF is more robust on Strong-leaky (+0.99 points) and less robust on BP-leaky ($-0.97$) and Strong-2 ($-1.95$). The size of the drop depends mainly on the backbone: for every method, the strong backbones lose 15--17 points and the weak ones 2.5--5.5. The pre-declared claim that OCF is more robust than BP is therefore not supported.
+
+\textbf{FWM's fully connected benchmark.}\label{sec:e1} FWM cannot fine-tune convolutional layers, so we ported it and ran every rule on FWM's own MLP benchmark (Table~\ref{tab:e1}). The benchmark uses a 3072--1000--1000--1000 ReLU network pretrained on CIFAR-100 (33.8\% development accuracy), 2{,}500 images per class and three target seeds, with SGD and AdamW grids for every method. On SVHN, OCF ties FWM ($+0.33$) and DFA ($-0.34$), and all three are 3.0--3.7 points below BP. On CIFAR-10, OCF is 1.5 points below the linear probe and 1.1 points below DFA. DFA does not collapse on this MLP (it is near the probe on CIFAR-10 and 28.8 points above it on SVHN), so OCF's advantage over DFA is specific to our CNN setting. Our FWM port scored below our DFA on CIFAR-10, the opposite of the original paper's finding. We attribute this to our 30-epoch budget; the released scripts allow up to 5{,}000 epochs with test-set selection, which our protocol forbids. We therefore make no claim that OCF beats FWM.
+
+\begin{table}[t]
+\caption{FWM's MLP Benchmark: Accuracy (\%), Mean of Three Seeds}
+\label{tab:e1}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}lrrrrr@{}}
+\toprule
+\textbf{Target} & \textbf{Probe} & \textbf{BP} & \textbf{DFA} & \textbf{FWM} & \textbf{OCF} \\
+\midrule
+CIFAR-10 & 54.46 & \textbf{56.85} & 54.08 & 47.12 & 52.97 \\
+SVHN & 48.72 & \textbf{80.46} & 77.47 & 76.81 & 77.13 \\
+\bottomrule
+\multicolumn{6}{@{}p{8.1cm}@{}}{\scriptsize Our port of FWM~\cite{lee2026} under our protocol (30 epochs, stopping-half selection); its numbers are not comparable with those reported in~\cite{lee2026}.}
+\end{tabular}
+\end{table}
+
+\textbf{Training cost.} We took the median cost over the CIFAR-10 seed-43 arms, which ran one after another on the same GPU.
+\begin{itemize}
+\item BP took 2.17~s per epoch with 745~MiB of peak memory.
+\item OCF took 3.29~s and 783~MiB, and initializing $\mathbf{F}_k$ took about 1~s.
+\item DFA took 3.03~s per epoch, local losses 3.59~s and the linear probe 1.11~s.
+\end{itemize}
+DFA tracks no covariance and is still 40\% slower than BP, so most of OCF's overhead comes from our per-layer emulation. On a GPU, BP is already efficient, so these measurements do not capture the benefit the rules are designed for: no backward pass and no stored activations on hardware that cannot run BP.
+
+%=====================================================================
+\section{Discussion}\label{sec:discussion}
+%=====================================================================
+
+\textbf{Why OCF fine-tunes where DFA does not.} After the warm-up, the readout is fitted to the pretrained features. DFA's random feedback has no relation to that readout, so its updates move the features in directions the readout cannot use. Accuracy falls, and selection pushes DFA to its smallest rate. OCF's feedback is computed from the network being fine-tuned. At the last hidden layer it equals the readout's transposed weights multiplied by a positive semidefinite matrix (Proposition~\ref{prop:cov}), so the credit OCF assigns to that layer's activity has a non-negative inner product with BP's credit for every example. This guarantee covers the activity credit only; it says nothing about the weight update or the deeper layers. We think it is the most likely reason OCF can fine-tune where DFA cannot, but we did not test this directly.
+
+\textbf{Why BP pulls ahead.} OCF uses one feedback matrix per layer, shared by all examples (Eq.~\eqref{eq:stein}) and weighted toward the high-variance directions of the pretrained features. With little data and a target close to the source, staying near the pretrained weights helps, and OCF beats BP on BP-tiny and EBD. With more data, BP can make large, example-specific changes to the features that OCF's signal cannot express. The same applies under the larger domain shift of SVHN, where BP moves Conv2 and Conv3 1.7--5.2 times further than OCF.
+
+\textbf{Local losses.} In local-loss training each block has its own label-supervised classifier, which gives it a richer signal than a $C$-dimensional broadcast error. In our setting this is worth 1.4--5.6 points on the weak CIFAR-10 backbones and 2.8--9.4 points on SVHN. The cost is an extra classifier per block, which OCF does not need. OCF is also ahead of local losses on three of the four strong CIFAR-10 backbones.
+
+\subsection{Limitations}\label{sec:limits}
+
+\textbf{Scope.} We evaluate one small CNN family, one loss (MSE) and two targets. An earlier exploratory pilot on a BP-pretrained ResNet-20 (one seed) found that the tested OCF port did not improve on the linear probe ($-1.9$ points), while BP gained 13 points. We therefore make no claim about residual or larger networks.
+
+\textbf{Statistics.} Each cell has two target seeds, and the Strong ReLU pooling uses three source seeds. The $\pm0.5$ rule is a pre-declared decision threshold, and we ran no significance tests. Readings within about one point of zero sometimes differ between the scoring half and the held-out partition. Every two-seed difference larger than about 1.5 points keeps its reading. The one single-seed exception is BP-tiny at 2{,}000 per class ($-1.82$ scoring, $-0.12$ held-out), and the data-scale study as a whole uses one seed and two backbones.
+
+\textbf{Grid edges.} After the one-step extension, some selections remain at grid edges: DFA at $10^{-6}$, OCF and BP FC3-only at $10^{-3}$, and local losses at $10^{-3}$ on SVHN. As pre-declared, we report these instead of extending the grids again.
+
+\textbf{Comparators and hardware.} Our Kolen--Pollack port failed its validity check and our FWM port underperformed the published results, so the comparisons with these two methods are incomplete. All rules were emulated on a GPU, so we measure no energy or latency benefit on target hardware.
+
+%=====================================================================
+\section{Conclusion}
+%=====================================================================
+
+We proposed output-covariance feedback (OCF), a backpropagation-free rule that fine-tunes the convolutional and fully connected layers of a pretrained CNN from local activity and a broadcast output error. At the last hidden layer, its signal equals the BP signal preconditioned by the activity covariance.
+
+We evaluated OCF under a pre-registered protocol with a locked held-out partition, read once per lock.
+\begin{itemize}
+\item OCF was the only error-broadcast rule we tested that improved on the linear probe when fine-tuning pretrained CNNs, and it beat DFA on every backbone and target.
+\item On CIFAR-10 with 500 images per class, it matched BP without a backward pass (63.7\% against 63.6\% held-out), was ahead of BP on the weakest backbones and had the highest macro AUC of the methods we tested (91.2\%).
+\item BP pulled ahead with four times more data and on SVHN.
+\item On strongly pretrained backbones, OCF's parity came from the fully connected layer alone.
+\item Layer-local losses were stronger in most settings.
+\end{itemize}
+
+These results suggest three next steps:
+\begin{itemize}
+\item making the feedback example-dependent, for instance by conditioning $\mathbf{F}_k$ on a cluster of the input;
+\item combining covariance feedback with local objectives;
+\item testing the rules on in-memory hardware that cannot run BP.
+\end{itemize}
+
+\textbf{Reproducibility.} The code, configurations, hashed protocols, lock files and assessment access log are available at \url{https://github.com/kaqtion/output-covariance-feedback}. \texttt{scripts/make\_report2\_figures.py} regenerates every number from the saved run records.
+
+%=====================================================================
+\begin{thebibliography}{00}
+
+\bibitem{rumelhart1986} D. E. Rumelhart, G. E. Hinton, and R. J. Williams, ``Learning representations by back-propagating errors,'' \textit{Nature}, vol. 323, no. 6088, pp. 533--536, 1986.
+
+\bibitem{renh2025} H. Ren \textit{et al.}, ``When pipelined in-memory accelerators meet spiking direct feedback alignment: A co-design for neuromorphic edge computing,'' in \textit{Proc. IEEE/ACM Int. Conf. Comput.-Aided Des. (ICCAD)}, 2025.
+
+\bibitem{zhu2023} L. Zhu \textit{et al.}, ``PockEngine: Sparse and efficient fine-tuning in a pocket,'' in \textit{Proc. IEEE/ACM Int. Symp. Microarchitecture (MICRO)}, 2023.
+
+\bibitem{momeni2023} A. Momeni, B. Rahmani, M. Mall{\'e}jac, P. del Hougne, and R. Fleury, ``Backpropagation-free training of deep physical neural networks,'' \textit{Science}, vol. 382, pp. 1297--1303, 2023.
+
+\bibitem{lillicrap2016} T. P. Lillicrap, D. Cownden, D. B. Tweed, and C. J. Akerman, ``Random synaptic feedback weights support error backpropagation for deep learning,'' \textit{Nat. Commun.}, vol. 7, Art. no. 13276, 2016.
+
+\bibitem{nokland2016} A. N{\o}kland, ``Direct feedback alignment provides learning in deep neural networks,'' in \textit{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2016, pp. 1037--1045.
+
+\bibitem{kolen1994} J. F. Kolen and J. B. Pollack, ``Backpropagation without weight transport,'' in \textit{Proc. IEEE Int. Conf. Neural Netw. (ICNN)}, 1994.
+
+\bibitem{akrout2019} M. Akrout, C. Wilson, P. C. Humphreys, T. Lillicrap, and D. Tweed, ``Deep learning without weight transport,'' in \textit{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2019.
+
+\bibitem{erdogan2025} M. Erdogan, C. Pehlevan, and A. T. Erdogan, ``Error broadcast and decorrelation as a potential artificial and natural learning mechanism,'' in \textit{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2025.
+
+\bibitem{ren2023} M. Ren, S. Kornblith, R. Liao, and G. Hinton, ``Scaling forward gradient with local losses,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2023.
+
+\bibitem{malladi2023} S. Malladi \textit{et al.}, ``Fine-tuning language models with just forward passes,'' in \textit{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2023.
+
+\bibitem{zhang2024} Y. Zhang \textit{et al.}, ``Revisiting zeroth-order optimization for memory-efficient LLM fine-tuning: A benchmark,'' in \textit{Proc. Int. Conf. Mach. Learn. (ICML)}, PMLR vol. 235, 2024.
+
+\bibitem{gong2025} J. Gong, B. Li, and W. Abdulla, ``Mono-Forward: Revisiting forward-forward through objective--locality decomposition,'' arXiv:2501.09238, 2025.
+
+\bibitem{wu2026} Z. Wu, A. Delrocq, W. Gerstner, and G. Bellec, ``Can local learning match self-supervised backpropagation?'' in \textit{Proc. Int. Conf. Mach. Learn. (ICML)}, 2026.
+
+\bibitem{lee2026} Y. Lee and S. Lee, ``Enabling fine-tuning of direct feedback alignment via feedback-weight matching,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2026.
+
+\bibitem{kumar2022} A. Kumar, A. Raghunathan, R. Jones, T. Ma, and P. Liang, ``Fine-tuning can distort pretrained features and underperform out-of-distribution,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2022.
+
+\bibitem{trivedi2023} P. Trivedi, D. Koutra, and J. J. Thiagarajan, ``A closer look at model adaptation using feature distortion and simplicity bias,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2023.
+
+\bibitem{tomihari2024} A. Tomihari and I. Sato, ``Understanding linear probing then fine-tuning language models from NTK perspective,'' in \textit{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2024.
+
+\bibitem{krizhevsky2009} A. Krizhevsky, ``Learning multiple layers of features from tiny images,'' Univ. Toronto, Toronto, ON, Canada, Tech. Rep., 2009.
+
+\bibitem{netzer2011} Y. Netzer, T. Wang, A. Coates, A. Bissacco, B. Wu, and A. Y. Ng, ``Reading digits in natural images with unsupervised feature learning,'' in \textit{Proc. NIPS Workshop Deep Learn. Unsupervised Feature Learn.}, 2011.
+
+\bibitem{kingma2015} D. P. Kingma and J. Ba, ``Adam: A method for stochastic optimization,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2015.
+
+\bibitem{stein1981} C. M. Stein, ``Estimation of the mean of a multivariate normal distribution,'' \textit{Ann. Statist.}, vol. 9, no. 6, pp. 1135--1151, 1981.
+
+\bibitem{paszke2019} A. Paszke \textit{et al.}, ``PyTorch: An imperative style, high-performance deep learning library,'' in \textit{Proc. Adv. Neural Inf. Process. Syst. (NeurIPS)}, 2019, pp. 8024--8035.
+
+\bibitem{hendrycks2019} D. Hendrycks and T. Dietterich, ``Benchmarking neural network robustness to common corruptions and perturbations,'' in \textit{Proc. Int. Conf. Learn. Represent. (ICLR)}, 2019.
+
+\end{thebibliography}
+
+\end{document}

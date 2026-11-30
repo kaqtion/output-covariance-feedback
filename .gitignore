@@ -1,0 +1,33 @@
+# environments and caches
+.venv/
+.venv-gpu/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.pytest-tmp/
+*.egg-info/
+build/
+dist/
+.mplconfig/
+archive/legacy_projects/
+
+# datasets (downloaded by the data helpers; see README)
+data/
+
+# third-party clone of FeedbackWeightMatching (no licence); see README for the upstream link
+external/
+
+# local working files
+PLAN.md
+report1/main_backup*.tex
+demo/live_runs/
+
+# run outputs: checkpoints, predictions and logs stay local.
+# Only the JSON/Markdown records of the November 2026 studies behind Report 2 are published.
+/runs/**
+!/runs/**/
+!/runs/*2026112*/**/*.json
+!/runs/*2026112*/**/*.md
+!/runs/*2026112*.reading.txt
+!/runs/assessment_access_log.jsonl
+!/runs/CARRIED_ARTIFACTS.md

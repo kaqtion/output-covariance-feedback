@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "name": "ocf_replication_stage1",
+  "target_dataset": "cifar10",
+  "backbones": [
+    {"name": "bp_s1", "method": "bp", "run": "runs/bp_backbone_cifar100_s1", "step": 25000},
+    {"name": "bp_s2", "method": "bp", "run": "runs/bp_backbone_cifar100_s2", "step": 25000},
+    {"name": "bp_s3", "method": "bp", "run": "runs/bp_backbone_cifar100_s3", "step": 25000},
+    {"name": "random_s1", "method": "bp", "run": "runs/bp_backbone_cifar100_s1", "step": 0, "alignment": false,
+     "arms": ["head_only", "bp_lr1e-5", "bp_lr3e-5", "bp_lr1e-4", "ocf_lr1e-5", "ocf_lr3e-5", "ocf_lr1e-4"]}
+  ],
+  "subset_per_class": [100],
+  "target_seeds": [1, 2, 3],
+  "batch_size": 16,
+  "epochs": 10,
+  "evaluation_epochs": [0, 1, 2, 5, 10],
+  "head_warmup": {"epochs": 30, "learning_rate": 0.001},
+  "weight_decay": 1e-05,
+  "hidden_coefficient": 0.1,
+  "ocf_decay": 0.99,
+  "restore_correlation_decay": 0.99,
+  "readout_covariance_coefficient": 2e-09,
+  "alignment_batches": 4,
+  "alignment_batch_size": 64,
+  "activity_examples": 500,
+  "threads": 2,
+  "primary": {
+    "endpoint": "final-epoch accuracy on the complete CIFAR-10 development partition",
+    "contrast": "ocf_lr1e-5 minus head_only, paired by cell over bp_s1-3 x target seeds 1-3",
+    "supported_if": "mean paired difference >= 1.0 point and positive in at least 7 of 9 cells"
+  },
+  "arms": [
+    {"name": "head_only", "rule": "head", "learning_rate": 0.0001},
+    {"name": "bp_lr1e-5", "rule": "bp", "learning_rate": 1e-05},
+    {"name": "bp_lr3e-5", "rule": "bp", "learning_rate": 3e-05},
+    {"name": "bp_lr1e-4", "rule": "bp", "learning_rate": 0.0001},
+    {"name": "ocf_lr1e-5", "rule": "ocf", "learning_rate": 1e-05},
+    {"name": "ocf_lr3e-5", "rule": "ocf", "learning_rate": 3e-05},
+    {"name": "ocf_lr1e-4", "rule": "ocf", "learning_rate": 0.0001},
+    {"name": "dfa_lr1e-5", "rule": "dfa", "learning_rate": 1e-05},
+    {"name": "dfa_lr3e-5", "rule": "dfa", "learning_rate": 3e-05},
+    {"name": "dfa_lr1e-4", "rule": "dfa", "learning_rate": 0.0001},
+    {"name": "ebd_native_lr1e-5", "rule": "ebd_native", "learning_rate": 1e-05},
+    {"name": "ebd_native_lr3e-5", "rule": "ebd_native", "learning_rate": 3e-05},
+    {"name": "ebd_native_lr1e-4", "rule": "ebd_native", "learning_rate": 0.0001},
+    {"name": "restore_lr1e-5", "rule": "restore", "learning_rate": 1e-05}
+  ]
+}

@@ -1,0 +1,158 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>OCF Fine-Tuning Demo</title>
+<style>
+  :root {
+    --bg: #f7f7f5; --panel: #ffffff; --ink: #1d1d1b; --muted: #66665f; --line: #e3e3de; --accent: #2f6fdf;
+    --c0: #8a8a84; --c1: #d1495b; --c2: #2f6fdf; --c3: #edae49; --c4: #00798c; --c5: #7b5ea7;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #141413; --panel: #1e1e1c; --ink: #ecece8; --muted: #a3a39b; --line: #33332f; --accent: #6f9cf0;
+            --c0: #9a9a93; --c1: #e2707f; --c2: #6f9cf0; --c3: #f0c06e; --c4: #3fb0c0; --c5: #a68ad0; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 system-ui, -apple-system, Segoe UI, sans-serif; }
+  main { max-width: 1100px; margin: 0 auto; padding: 24px 16px 48px; }
+  h1 { font-size: 24px; margin: 0 0 4px; } h2 { font-size: 17px; margin: 0 0 12px; }
+  .sub { color: var(--muted); margin: 0 0 20px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 16px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 16px; overflow-x: auto; }
+  .wide { grid-column: 1 / -1; }
+  table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+  th, td { text-align: right; padding: 6px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+  th:first-child, td:first-child { text-align: left; }
+  th { color: var(--muted); font-weight: 600; font-size: 13px; }
+  select, button, input[type=file] { font: inherit; color: var(--ink); background: var(--panel); border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; }
+  .swatch { display: inline-block; width: 10px; height: 10px; border-radius: 2px; margin-right: 6px; vertical-align: middle; }
+  svg text { fill: var(--muted); font-size: 11px; }
+  .legend { display: flex; flex-wrap: wrap; gap: 12px; font-size: 13px; color: var(--muted); margin-top: 8px; }
+  .zero { color: var(--c4); font-weight: 600; }
+  .preds { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-top: 12px; }
+  .pred { border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .pred b { display: block; margin-bottom: 4px; }
+  canvas { image-rendering: pixelated; width: 96px; height: 96px; border: 1px solid var(--line); border-radius: 6px; }
+  .row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Output-Covariance Feedback</h1>
+  <p class="sub">Fine-tuning a pretrained CNN without backpropagation — recorded results (scoring half, selected on the stopping half) and live classification.</p>
+  <div class="row card" style="margin-bottom:16px">
+    <label for="backbone">Pretrained backbone</label>
+    <select id="backbone"></select>
+    <span id="backboneInfo" class="sub" style="margin:0"></span>
+  </div>
+  <div class="grid">
+    <section class="card wide"><h2>Methods compared</h2><table id="methods"></table></section>
+    <section class="card"><h2>Accuracy during fine-tuning</h2><svg id="curves" viewBox="0 0 420 240" width="100%"></svg><div id="curveLegend" class="legend"></div></section>
+    <section class="card"><h2>How far each layer moved</h2><svg id="displacement" viewBox="0 0 420 240" width="100%"></svg><div id="dispLegend" class="legend"></div></section>
+    <section class="card"><h2>Regime map: OCF − backprop vs backbone strength</h2><svg id="regime" viewBox="0 0 420 240" width="100%"></svg></section>
+    <section class="card"><h2>Try it: classify an image</h2>
+      <div class="row"><input type="file" id="file" accept="image/*"><canvas id="preview" width="32" height="32"></canvas></div>
+      <div id="preds" class="preds"></div>
+    </section>
+  </div>
+</main>
+<script>
+const COLORS = ["--c0", "--c1", "--c2", "--c3", "--c4", "--c5"].map(v => getComputedStyle(document.documentElement).getPropertyValue(v).trim());
+const NS = "http://www.w3.org/2000/svg";
+let DATA = null;
+const pct = v => (100 * v).toFixed(2);
+const el = (tag, attrs = {}, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text !== undefined) e.textContent = text; return e; };
+
+function axes(svg, xmin, xmax, ymin, ymax, xlabel, ylabel) {
+  svg.innerHTML = "";
+  const L = 44, R = 410, T = 12, B = 210;
+  const sx = x => L + (x - xmin) / (xmax - xmin || 1) * (R - L), sy = y => B - (y - ymin) / (ymax - ymin || 1) * (B - T);
+  svg.append(el("line", {x1: L, y1: B, x2: R, y2: B, stroke: "currentColor", "stroke-opacity": .25}));
+  svg.append(el("line", {x1: L, y1: T, x2: L, y2: B, stroke: "currentColor", "stroke-opacity": .25}));
+  for (let i = 0; i <= 4; i++) {
+    const y = ymin + (ymax - ymin) * i / 4;
+    svg.append(el("text", {x: L - 6, y: sy(y) + 4, "text-anchor": "end"}, y.toFixed(1)));
+    svg.append(el("line", {x1: L, y1: sy(y), x2: R, y2: sy(y), stroke: "currentColor", "stroke-opacity": .07}));
+  }
+  svg.append(el("text", {x: (L + R) / 2, y: 236, "text-anchor": "middle"}, xlabel));
+  svg.append(el("text", {x: 10, y: (T + B) / 2, transform: `rotate(-90 10 ${(T + B) / 2})`, "text-anchor": "middle"}, ylabel));
+  return {sx, sy, L, R, T, B};
+}
+
+function legend(node, names) {
+  node.innerHTML = names.map((n, i) => `<span><span class="swatch" style="background:${COLORS[i % COLORS.length]}"></span>${n}</span>`).join("");
+}
+
+function render() {
+  const name = document.getElementById("backbone").value, b = DATA.backbones[name], methods = Object.keys(b.methods);
+  document.getElementById("backboneInfo").textContent = `CIFAR-100 source accuracy ${pct(b.source_accuracy)}% · linear-probe anchor ${pct(b.anchor)}%`;
+  let rows = "<tr><th>Method</th><th>Accuracy</th><th>Macro P</th><th>Macro R</th><th>Macro F1</th><th>Macro AUC</th><th>Backward passes</th></tr>";
+  for (const m of methods) {
+    const r = b.methods[m], k = r.metrics;
+    rows += `<tr><td>${m}</td><td>${pct(k.accuracy)}</td><td>${pct(k.macro_precision)}</td><td>${pct(k.macro_recall)}</td><td>${pct(k.macro_f1)}</td><td>${pct(k.macro_auc)}</td><td class="${r.backward.startsWith("0") ? "zero" : ""}">${r.backward}</td></tr>`;
+  }
+  document.getElementById("methods").innerHTML = rows;
+  // Curves
+  const all = methods.flatMap(m => b.methods[m].curve.map(v => 100 * v)), epochs = methods.flatMap(m => b.methods[m].epochs);
+  const c = axes(document.getElementById("curves"), 0, Math.max(...epochs), Math.floor(Math.min(...all)) - 1, Math.ceil(Math.max(...all)) + 1, "epoch", "scoring accuracy (%)");
+  methods.forEach((m, i) => {
+    const r = b.methods[m], pts = r.epochs.map((e, j) => `${c.sx(e)},${c.sy(100 * r.curve[j])}`).join(" ");
+    document.getElementById("curves").append(el("polyline", {points: pts, fill: "none", stroke: COLORS[i % COLORS.length], "stroke-width": 2}));
+  });
+  legend(document.getElementById("curveLegend"), methods);
+  // Displacement (grouped bars per layer)
+  const layers = ["conv1", "conv2", "conv3", "fc3"], disp = methods.map(m => layers.map(l => b.methods[m].displacement[l]));
+  const d = axes(document.getElementById("displacement"), 0, layers.length, 0, Math.max(.01, ...disp.flat()) * 1.1, "layer", "relative weight change");
+  const svgD = document.getElementById("displacement"), groupW = (d.R - d.L) / layers.length, barW = groupW * .8 / methods.length;
+  layers.forEach((l, li) => {
+    svgD.append(el("text", {x: d.L + groupW * (li + .5), y: d.B + 14, "text-anchor": "middle"}, l));
+    methods.forEach((m, mi) => {
+      const v = disp[mi][li], x = d.L + groupW * li + groupW * .1 + barW * mi;
+      svgD.append(el("rect", {x, y: d.sy(v), width: barW - 1, height: d.B - d.sy(v), fill: COLORS[mi % COLORS.length]}));
+    });
+  });
+  legend(document.getElementById("dispLegend"), methods);
+  // Regime map
+  const pts = DATA.regime;
+  if (pts.length) {
+    const xs = pts.map(p => 100 * p.source_accuracy), ys = pts.map(p => p.delta);
+    const r = axes(document.getElementById("regime"), Math.min(...xs) - 3, Math.max(...xs) + 3, Math.min(0, ...ys) - 1, Math.max(0, ...ys) + 1, "CIFAR-100 source accuracy (%)", "OCF − BP (points)");
+    const svgR = document.getElementById("regime");
+    svgR.append(el("line", {x1: r.L, x2: r.R, y1: r.sy(0), y2: r.sy(0), stroke: "currentColor", "stroke-opacity": .35, "stroke-dasharray": "4 3"}));
+    pts.forEach(p => {
+      const x = r.sx(100 * p.source_accuracy), y = r.sy(p.delta), on = p.backbone === name;
+      svgR.append(el("circle", {cx: x, cy: y, r: on ? 6 : 4, fill: p.delta >= 0 ? COLORS[4] : COLORS[1], "fill-opacity": on ? 1 : .7}));
+      svgR.append(el("text", {x: x + 7, y: y - 6}, p.backbone));
+    });
+  }
+  document.getElementById("preds").innerHTML = "";
+}
+
+async function classify(file) {
+  const img = new Image();
+  img.src = URL.createObjectURL(file);
+  await img.decode();
+  const canvas = document.getElementById("preview"), ctx = canvas.getContext("2d");
+  ctx.drawImage(img, 0, 0, 32, 32);
+  const pixels = Array.from(ctx.getImageData(0, 0, 32, 32).data);
+  const backbone = document.getElementById("backbone").value;
+  const res = await fetch("/api/classify", {method: "POST", headers: {"Content-Type": "application/json"}, body: JSON.stringify({backbone, pixels})});
+  const out = await res.json(), b = DATA.backbones[backbone];
+  document.getElementById("preds").innerHTML = Object.entries(out).map(([m, top]) => {
+    const names = DATA.classes[b.methods[m].target];
+    return `<div class="pred"><b>${m}</b>${top.map(t => `${names[t.index]} · ${(100 * t.probability).toFixed(1)}%`).join("<br>")}</div>`;
+  }).join("");
+}
+
+fetch("/api/summary").then(r => r.json()).then(data => {
+  DATA = data;
+  const sel = document.getElementById("backbone");
+  sel.innerHTML = Object.keys(data.backbones).map(n => `<option>${n}</option>`).join("");
+  sel.onchange = render;
+  document.getElementById("file").onchange = e => e.target.files[0] && classify(e.target.files[0]);
+  render();
+});
+</script>
+</body>
+</html>

@@ -1,0 +1,123 @@
+{
+  "schema": 1,
+  "target_dataset": "cifar10",
+  "batch_size": 16,
+  "head_warmup": {
+    "epochs": 30,
+    "learning_rate": 0.001
+  },
+  "weight_decay": 1e-05,
+  "hidden_coefficient": 0.1,
+  "ocf_decay": 0.99,
+  "dkp_decay": 0.99,
+  "restore_correlation_decay": 0.99,
+  "readout_covariance_coefficient": 2e-09,
+  "alignment_batches": 4,
+  "alignment_batch_size": 64,
+  "activity_examples": 500,
+  "threads": 2,
+  "purpose": "Exploratory single-cell data-scale check requested 4 October 2026, declared before launch. Same protocol as Run A (seed 54, bp_tiny_s1, fc3 by BP at 1e-4 in both arms) but 2000 training images per class instead of 500. Each rule gets its Run A selected rate plus one half-decade lower, since 4x more updates per epoch tends to move the optimum down. PREDICTION: if OCF's advantage over plain BP is a regularization effect, it shrinks with 4x more data, i.e. delta(2000/class) < +3.58 (Run A at 500/class). One cell, one seed: indicative only, not a claim. Training partition only.",
+  "subset_per_class": [
+    2000
+  ],
+  "target_seeds": [
+    54
+  ],
+  "epochs": 40,
+  "evaluation_epochs": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32,
+    34,
+    36,
+    38,
+    40
+  ],
+  "trajectory_alignment_epochs": [
+    0,
+    1,
+    2,
+    5,
+    10,
+    20,
+    30,
+    40
+  ],
+  "health_diagnostics": true,
+  "step_diagnostics_every": 25,
+  "training_evaluation": true,
+  "validation": {
+    "per_class": 1000,
+    "seed": "regime-check-validation-v1"
+  },
+  "arms": [
+    {
+      "name": "ocf_conv_1e-05",
+      "rule": "ocf",
+      "learning_rate": 1e-05,
+      "epochs": 40,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_conv_3e-05",
+      "rule": "ocf",
+      "learning_rate": 3e-05,
+      "epochs": 40,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "bp_conv_0.0001",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.0,
+      "layer_learning_rates": {
+        "conv1": 0.0001,
+        "conv2": 0.0001,
+        "conv3": 0.0001
+      }
+    },
+    {
+      "name": "bp_conv_0.0003",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.0,
+      "layer_learning_rates": {
+        "conv1": 0.0003,
+        "conv2": 0.0003,
+        "conv3": 0.0003
+      }
+    }
+  ],
+  "name": "data_scale_2000_20261004",
+  "backbones": [
+    {
+      "name": "bp_tiny_s1",
+      "method": "bp",
+      "run": "runs/bp_tiny_backbone_cifar100_s1",
+      "step": 1500,
+      "alignment": false
+    }
+  ]
+}

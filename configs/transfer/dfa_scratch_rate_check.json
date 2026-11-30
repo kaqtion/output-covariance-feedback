@@ -1,0 +1,85 @@
+{
+  "schema": 1,
+  "target_dataset": "cifar10",
+  "batch_size": 16,
+  "head_warmup": {
+    "epochs": 30,
+    "learning_rate": 0.001
+  },
+  "weight_decay": 1e-05,
+  "hidden_coefficient": 0.1,
+  "ocf_decay": 0.99,
+  "dkp_decay": 0.99,
+  "restore_correlation_decay": 0.99,
+  "readout_covariance_coefficient": 2e-09,
+  "alignment_batches": 4,
+  "alignment_batch_size": 64,
+  "activity_examples": 500,
+  "threads": 2,
+  "validation": {
+    "per_class": 1000,
+    "seed": "regime-check-validation-v1"
+  },
+  "purpose": "Exploratory (not declared in advance): does our DFA port learn from a random init at rates below the KP check's 1e-5? Context for the DFA comparator's validity; changes no reading.",
+  "subset_per_class": [
+    500
+  ],
+  "target_seeds": [
+    55
+  ],
+  "epochs": 30,
+  "evaluation_epochs": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30
+  ],
+  "health_diagnostics": true,
+  "training_evaluation": false,
+  "save_checkpoints": false,
+  "name": "dfa_scratch_rate_check_20261124",
+  "arms": [
+    {
+      "name": "dfa_3e-07",
+      "rule": "dfa",
+      "learning_rate": 3e-07,
+      "epochs": 30,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_1e-06",
+      "rule": "dfa",
+      "learning_rate": 1e-06,
+      "epochs": 30,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_3e-06",
+      "rule": "dfa",
+      "learning_rate": 3e-06,
+      "epochs": 30,
+      "weight_decay": 0.0
+    }
+  ],
+  "backbones": [
+    {
+      "name": "random_init",
+      "method": "bp",
+      "run": "runs/bp_tiny_backbone_cifar100_s1",
+      "step": 0,
+      "alignment": false
+    }
+  ]
+}

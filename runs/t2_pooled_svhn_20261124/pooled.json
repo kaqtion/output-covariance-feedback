@@ -1,0 +1,246 @@
+{
+  "per_backbone": {
+    "bp_s1": {
+      "DFA": {
+        "seeds": [
+          32.49999999999999,
+          35.440000000000005
+        ],
+        "mean": 33.97,
+        "reading": "win",
+        "signs_agree": true
+      },
+      "Local losses": {
+        "seeds": [
+          -3.9200000000000013,
+          -1.8199999999999994
+        ],
+        "mean": -2.87,
+        "reading": "loss",
+        "signs_agree": true
+      },
+      "BP (reference)": {
+        "seeds": [
+          -2.980000000000005,
+          -1.3999999999999901
+        ],
+        "mean": -2.1899999999999977,
+        "reading": "loss",
+        "signs_agree": true
+      },
+      "Linear probe": {
+        "seeds": [
+          32.959999999999994,
+          35.300000000000004
+        ],
+        "mean": 34.129999999999995,
+        "reading": "win",
+        "signs_agree": true
+      }
+    },
+    "bp_strong_s1": {
+      "DFA": {
+        "seeds": [
+          8.140000000000002,
+          8.219999999999994
+        ],
+        "mean": 8.179999999999998,
+        "reading": "win",
+        "signs_agree": true
+      },
+      "Local losses": {
+        "seeds": [
+          -9.360000000000001,
+          -9.440000000000005
+        ],
+        "mean": -9.400000000000002,
+        "reading": "loss",
+        "signs_agree": true
+      },
+      "BP (reference)": {
+        "seeds": [
+          -10.280000000000001,
+          -10.260000000000002
+        ],
+        "mean": -10.270000000000001,
+        "reading": "loss",
+        "signs_agree": true
+      },
+      "Linear probe": {
+        "seeds": [
+          6.179999999999996,
+          7.079999999999997
+        ],
+        "mean": 6.629999999999997,
+        "reading": "win",
+        "signs_agree": true
+      }
+    },
+    "bp_tiny_s1": {
+      "DFA": {
+        "seeds": [
+          44.13999999999999,
+          43.56
+        ],
+        "mean": 43.849999999999994,
+        "reading": "win",
+        "signs_agree": true
+      },
+      "Local losses": {
+        "seeds": [
+          -2.500000000000002,
+          -3.720000000000001
+        ],
+        "mean": -3.1100000000000017,
+        "reading": "loss",
+        "signs_agree": true
+      },
+      "BP (reference)": {
+        "seeds": [
+          -2.300000000000002,
+          -3.4399999999999986
+        ],
+        "mean": -2.87,
+        "reading": "loss",
+        "signs_agree": true
+      },
+      "Linear probe": {
+        "seeds": [
+          41.78,
+          41.559999999999995
+        ],
+        "mean": 41.67,
+        "reading": "win",
+        "signs_agree": true
+      }
+    },
+    "bp_leaky01_s1": {
+      "DFA": {
+        "seeds": [
+          19.520000000000003,
+          15.580000000000005
+        ],
+        "mean": 17.550000000000004,
+        "reading": "win",
+        "signs_agree": true
+      },
+      "Local losses": {
+        "seeds": [
+          -2.299999999999991,
+          -3.2399999999999984
+        ],
+        "mean": -2.7699999999999947,
+        "reading": "loss",
+        "signs_agree": true
+      },
+      "BP (reference)": {
+        "seeds": [
+          -4.499999999999993,
+          -4.11999999999999
+        ],
+        "mean": -4.309999999999992,
+        "reading": "loss",
+        "signs_agree": true
+      },
+      "Linear probe": {
+        "seeds": [
+          14.240000000000009,
+          13.860000000000007
+        ],
+        "mean": 14.050000000000008,
+        "reading": "win",
+        "signs_agree": true
+      }
+    },
+    "bp_strong_leaky01_s1": {
+      "DFA": {
+        "seeds": [
+          9.299999999999997,
+          8.820000000000006
+        ],
+        "mean": 9.060000000000002,
+        "reading": "win",
+        "signs_agree": true
+      },
+      "Local losses": {
+        "seeds": [
+          -6.300000000000006,
+          -7.359999999999999
+        ],
+        "mean": -6.830000000000003,
+        "reading": "loss",
+        "signs_agree": true
+      },
+      "BP (reference)": {
+        "seeds": [
+          -6.679999999999997,
+          -7.639999999999992
+        ],
+        "mean": -7.159999999999995,
+        "reading": "loss",
+        "signs_agree": true
+      },
+      "Linear probe": {
+        "seeds": [
+          8.260000000000002,
+          6.540000000000001
+        ],
+        "mean": 7.400000000000001,
+        "reading": "win",
+        "signs_agree": true
+      }
+    }
+  },
+  "strong_relu_pooled": {
+    "DFA": {
+      "backbones": [
+        "bp_strong_s1"
+      ],
+      "mean": 8.179999999999998,
+      "t95": null
+    },
+    "Local losses": {
+      "backbones": [
+        "bp_strong_s1"
+      ],
+      "mean": -9.400000000000002,
+      "t95": null
+    },
+    "BP (reference)": {
+      "backbones": [
+        "bp_strong_s1"
+      ],
+      "mean": -10.270000000000001,
+      "t95": null
+    },
+    "Linear probe": {
+      "backbones": [
+        "bp_strong_s1"
+      ],
+      "mean": 6.629999999999997,
+      "t95": null
+    }
+  },
+  "c3": {
+    "no_loss": true,
+    "wins": 5,
+    "backbones": 5,
+    "supported": true
+  },
+  "local_beats_ocf_on_strong": {
+    "losses": 2,
+    "strong_backbones": 2,
+    "applies": true
+  },
+  "c8": {
+    "bp_s1": "loss",
+    "bp_strong_s1": "loss",
+    "bp_tiny_s1": "loss",
+    "bp_leaky01_s1": "loss",
+    "bp_strong_leaky01_s1": "loss"
+  },
+  "inputs": [
+    "runs/g_s_summary_20261124/e2b_summary.json",
+    "runs/t43_s_summary_20261124/e2b_summary.json"
+  ]
+}

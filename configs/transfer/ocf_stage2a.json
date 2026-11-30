@@ -1,0 +1,69 @@
+{
+  "schema": 1,
+  "name": "ocf_stage2a",
+  "status": "fixed 12 September 2026 after the stage-2 design check; see docs/OCF_STAGE2_PROTOCOL.md",
+  "target_dataset": "cifar10",
+  "backbones": [
+    {"name": "bp_s1", "method": "bp", "run": "runs/bp_backbone_cifar100_s1", "step": 25000},
+    {"name": "bp_s2", "method": "bp", "run": "runs/bp_backbone_cifar100_s2", "step": 25000},
+    {"name": "bp_s3", "method": "bp", "run": "runs/bp_backbone_cifar100_s3", "step": 25000},
+    {"name": "random_s1", "method": "bp", "run": "runs/bp_backbone_cifar100_s1", "step": 0, "alignment": false,
+     "arms": ["head_only", "bp_lr1e-5", "bp_lr3e-5", "bp_lr1e-4", "ocf_lr1e-5", "ocf_lr3e-5", "ocf_lr1e-4"]}
+  ],
+  "subset_per_class": [100],
+  "target_seeds": [4, 5, 6],
+  "batch_size": 16,
+  "epochs": 30,
+  "evaluation_epochs": [0, 5, 10, 20, 30],
+  "trajectory_alignment_epochs": [0, 10, 30],
+  "head_warmup": {"epochs": 30, "learning_rate": 0.001},
+  "weight_decay": 1e-05,
+  "hidden_coefficient": 0.1,
+  "ocf_decay": 0.99,
+  "dkp_decay": 0.99,
+  "restore_correlation_decay": 0.99,
+  "readout_covariance_coefficient": 2e-09,
+  "alignment_batches": 4,
+  "alignment_batch_size": 64,
+  "activity_examples": 500,
+  "threads": 2,
+  "selection": {
+    "partition": "complete CIFAR-10 development partition",
+    "cells": "nine BP-backbone cells",
+    "epochs_considered": [10, 20, 30],
+    "criterion": "highest mean final development accuracy",
+    "tie_break": "within 0.10 point: lower learning rate, then earlier epoch, then listed order",
+    "families": {
+      "ocf": ["ocf_lr1e-5", "ocf_lr3e-5", "ocf_lr1e-4", "ocf_lr1e-4_ball0.10", "ocf_lr1e-4_ball0.25", "ocf_lr1e-5_conv3_frozen", "ocf_lr1e-5_fc3_only"],
+      "bp": ["bp_lr1e-5", "bp_lr3e-5", "bp_lr1e-4"],
+      "head": ["head_only"],
+      "dkp": ["dkp_lr1e-5", "dkp_lr1e-4"],
+      "jacfb": ["jacfb_lr1e-5", "jacfb_lr1e-4"],
+      "jacfb_preconditioned": ["jacpre_lr1e-5", "jacpre_lr1e-4"]
+    },
+    "failure_controls": [
+      {"name": "ebd_native_lr3e-5", "rule": "ebd_native", "learning_rate": 3e-05, "epochs": 10},
+      {"name": "dfa_lr1e-5", "rule": "dfa", "learning_rate": 1e-05, "epochs": 10}
+    ]
+  },
+  "arms": [
+    {"name": "head_only", "rule": "head", "learning_rate": 0.0001},
+    {"name": "bp_lr1e-5", "rule": "bp", "learning_rate": 1e-05},
+    {"name": "bp_lr3e-5", "rule": "bp", "learning_rate": 3e-05},
+    {"name": "bp_lr1e-4", "rule": "bp", "learning_rate": 0.0001},
+    {"name": "ocf_lr1e-5", "rule": "ocf", "learning_rate": 1e-05},
+    {"name": "ocf_lr3e-5", "rule": "ocf", "learning_rate": 3e-05},
+    {"name": "ocf_lr1e-4", "rule": "ocf", "learning_rate": 0.0001},
+    {"name": "ocf_lr1e-4_ball0.10", "rule": "ocf", "learning_rate": 0.0001, "displacement_ball": 0.10},
+    {"name": "ocf_lr1e-4_ball0.25", "rule": "ocf", "learning_rate": 0.0001, "displacement_ball": 0.25},
+    {"name": "ocf_lr1e-5_conv3_frozen", "rule": "ocf", "learning_rate": 1e-05, "frozen_layers": ["conv3"]},
+    {"name": "ocf_lr1e-5_fc3_only", "rule": "ocf", "learning_rate": 1e-05, "frozen_layers": ["conv1", "conv2", "conv3"]},
+    {"name": "hybrid_ocf_lr1e-5_conv3_bp", "rule": "ocf", "learning_rate": 1e-05, "bp_layers": ["conv3"]},
+    {"name": "jacfb_lr1e-5", "rule": "jacfb", "learning_rate": 1e-05},
+    {"name": "jacfb_lr1e-4", "rule": "jacfb", "learning_rate": 0.0001},
+    {"name": "jacpre_lr1e-5", "rule": "jacfb", "learning_rate": 1e-05, "precondition": true},
+    {"name": "jacpre_lr1e-4", "rule": "jacfb", "learning_rate": 0.0001, "precondition": true},
+    {"name": "dkp_lr1e-5", "rule": "dkp", "learning_rate": 1e-05},
+    {"name": "dkp_lr1e-4", "rule": "dkp", "learning_rate": 0.0001}
+  ]
+}

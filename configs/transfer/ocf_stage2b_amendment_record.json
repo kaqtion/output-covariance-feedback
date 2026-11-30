@@ -1,0 +1,197 @@
+{
+  "schema": 1,
+  "created_utc": "2026-09-12T19:30:55.804508+00:00",
+  "stage": "ocf_stage2b",
+  "stage2b_output_existed": false,
+  "stage2b_results_observed": false,
+  "original_locked_config": {
+    "path": "configs/transfer/ocf_stage2b.json",
+    "file_sha256": "d433ce1c4198a781fed7273f317d182351c49d4eb364e916f2c0d3d182f21b4e",
+    "protocol_json_hash": "cd76ca24ff101e2a2c97bc187f1759b5ae38565d5e71465d99ef119ce00ddb7a"
+  },
+  "amended_config": {
+    "path": "configs/transfer/ocf_stage2b_amended.json",
+    "file_sha256": "6743d8983face3fa790b241463221dcb95b781676f56bd8576226219eee5f3e2",
+    "protocol_json_hash": "d37689300232d52a5bf492f36bd566b5e7ca706e8fb1ae29a6ef45b802f90d6a"
+  },
+  "amendments": [
+    {
+      "change": "primary locked epoch-based recipes unchanged",
+      "arms": {
+        "head_locked": {
+          "rule": "head",
+          "learning_rate": 0.0001,
+          "epochs": 10
+        },
+        "bp_locked": {
+          "rule": "bp",
+          "learning_rate": 0.0001,
+          "epochs": 30
+        },
+        "ocf_locked": {
+          "rule": "ocf",
+          "learning_rate": 0.0001,
+          "epochs": 20
+        },
+        "jacfb_locked": {
+          "rule": "jacfb",
+          "learning_rate": 0.0001,
+          "epochs": 20
+        },
+        "jacfb_preconditioned_locked": {
+          "rule": "jacfb",
+          "learning_rate": 1e-05,
+          "epochs": 10
+        },
+        "ebd_native_lr3e-5": {
+          "rule": "ebd_native",
+          "learning_rate": 3e-05,
+          "epochs": 10
+        },
+        "dfa_lr1e-5": {
+          "rule": "dfa",
+          "learning_rate": 1e-05,
+          "epochs": 10
+        }
+      }
+    },
+    {
+      "change": "added secondary update-matched evaluation checkpoints at epochs 2, 4 and 6",
+      "evaluation_epochs_before": [
+        0,
+        5,
+        10,
+        20,
+        30
+      ],
+      "evaluation_epochs_after": [
+        0,
+        2,
+        4,
+        5,
+        6,
+        10,
+        20,
+        30
+      ],
+      "mapping": {
+        "head_locked": {
+          "stage2a_locked_epoch": 10,
+          "stage2a_updates": 620,
+          "stage2b_checkpoint_epoch": 2,
+          "stage2b_updates_at_checkpoint": 624,
+          "stage2b_locked_epoch_primary": 10,
+          "stage2b_updates_at_locked_epoch": 3120
+        },
+        "bp_locked": {
+          "stage2a_locked_epoch": 30,
+          "stage2a_updates": 1860,
+          "stage2b_checkpoint_epoch": 6,
+          "stage2b_updates_at_checkpoint": 1872,
+          "stage2b_locked_epoch_primary": 30,
+          "stage2b_updates_at_locked_epoch": 9360
+        },
+        "ocf_locked": {
+          "stage2a_locked_epoch": 20,
+          "stage2a_updates": 1240,
+          "stage2b_checkpoint_epoch": 4,
+          "stage2b_updates_at_checkpoint": 1248,
+          "stage2b_locked_epoch_primary": 20,
+          "stage2b_updates_at_locked_epoch": 6240
+        },
+        "jacfb_locked": {
+          "stage2a_locked_epoch": 20,
+          "stage2a_updates": 1240,
+          "stage2b_checkpoint_epoch": 4,
+          "stage2b_updates_at_checkpoint": 1248,
+          "stage2b_locked_epoch_primary": 20,
+          "stage2b_updates_at_locked_epoch": 6240
+        },
+        "jacfb_preconditioned_locked": {
+          "stage2a_locked_epoch": 10,
+          "stage2a_updates": 620,
+          "stage2b_checkpoint_epoch": 2,
+          "stage2b_updates_at_checkpoint": 624,
+          "stage2b_locked_epoch_primary": 10,
+          "stage2b_updates_at_locked_epoch": 3120
+        },
+        "ebd_native_lr3e-5": {
+          "stage2a_locked_epoch": 10,
+          "stage2a_updates": 620,
+          "stage2b_checkpoint_epoch": 2,
+          "stage2b_updates_at_checkpoint": 624,
+          "stage2b_locked_epoch_primary": 10,
+          "stage2b_updates_at_locked_epoch": 3120
+        },
+        "dfa_lr1e-5": {
+          "stage2a_locked_epoch": 10,
+          "stage2a_updates": 620,
+          "stage2b_checkpoint_epoch": 2,
+          "stage2b_updates_at_checkpoint": 624,
+          "stage2b_locked_epoch_primary": 10,
+          "stage2b_updates_at_locked_epoch": 3120
+        }
+      }
+    },
+    {
+      "change": "removed unvalidated DKP-style port from comparison",
+      "removed_arm": "dkp_locked",
+      "reason": "Unvalidated DKP-style port collapsed in stage 2A (10-15% accuracy, inflated conv2 activity); a faithful direct Kolen-Pollack comparator is deferred"
+    }
+  ],
+  "unchanged": [
+    "backbones and gate decision",
+    "subset size and target seeds",
+    "head warmup and optimizer settings",
+    "primary endpoint",
+    "trajectory alignment epochs",
+    "all remaining arm definitions"
+  ],
+  "planned_arm_runs": 135,
+  "inputs_sha256": {
+    "configs/transfer/ocf_stage2b_design.json": "2e4f1d9286eea355330852f1577cee5b65bc3cc849e126dc8dcf8fe18cd4f4ae",
+    "configs/transfer/ocf_stage2a.json": "e493629a0733311abdd1efe841476db02dae95b790b4b84a66db8122b61395a1",
+    "runs/ocf_stage2a/protocol.json": "a0b51ebbce0cefa969a2850e132eb9dc6da89611c9a1e789af733c2059bf5b4b",
+    "runs/ocf_stage2a/audit.json": "c10f5bc26145271661bdc8223094881701b6fe779ae1a11b070b68e4d1270925",
+    "runs/ocf_stage2_gate/audit.json": "53c372c7319d80a0732b3d58f5082d115ee4801d520408fcb2e6a8f07b9ce1d5",
+    "scripts/select_stage2_recipes.py": "07863c6193913372fb5012d2238bd76610139fb35386b9425daa8bbe488a9021"
+  },
+  "runner_code_sha256": {
+    "src/ebd_credit/__init__.py": "aa6470c3c7df3533cb0ad429b9c52776b6f467df6d2d81d74f8ba75ac732583e",
+    "src/ebd_credit/classification.py": "c201a31df0abddeb0849ebe497ea7566f59b207577815fa78874358e93eaa769",
+    "src/ebd_credit/cnn.py": "f9d8342d3d776ad5b5e01b64b70b34c08f1fe0c460b92fec9a735b2411aedc4e",
+    "src/ebd_credit/config.py": "279213eeb215f4e0d949727e0299e65f7fded6d29e921f3f219a1b6b232719e2",
+    "src/ebd_credit/data.py": "9a05a664278ca3d2e9c3dfad94f6ebbb0b08250c56c243459948dc85de763fa1",
+    "src/ebd_credit/feedback.py": "f42cd95107876f64eb73a6ba3bd734a7c77205f2414132c9450579dc64c583b6",
+    "src/ebd_credit/fields.py": "131a236299cc33724dc3179eca9e1907cb19b902cdebd84bbedf8f9e16ae2a0e",
+    "src/ebd_credit/geometry.py": "9785e3639542c27199c89c2976985174934e1820d5d926a7cc4d462cc19f3ffa",
+    "src/ebd_credit/histories.py": "bf6ea511b3e5417408ff0a2ed24f11707174c0945867e186a9c8840d2681ceb0",
+    "src/ebd_credit/history_calibration.py": "4c8ede9da31ed799415a13817e3e70d6ba08c93f8e478f2576f63991467ea557",
+    "src/ebd_credit/local_update.py": "6257411e7b223ae2e1115386b29eea32d7188fdda1d38d3df73e59c655b0868d",
+    "src/ebd_credit/objectives.py": "a7e95fdb165ae3fdac7a9565804b35596fb92a33d38ec3b4dc941485b1ddaea9",
+    "src/ebd_credit/reference.py": "0e10f259da4802d3dc19c0bb886107d1ef8475a43b92e3faec44c448ddf3fbe5",
+    "src/ebd_credit/runtime.py": "fdceeeff7b62b9c580746885ba0cbaf306c164f8d81a907281c584b4e9c2764d",
+    "src/ebd_credit/selection.py": "6746173a85f463327c032b159e7883cc7aa2f4275be245d10e8f55dabf039522",
+    "src/ebd_credit/state.py": "a750c319c334756a6be6075f6a3ca746a829536c9cfec1658c61ec05b1694033",
+    "src/ebd_credit/training.py": "fa6264fc6f6459bf53a8ebed6fb30f0caeb524b8fad0edfedc33583d1860911b",
+    "src/ebd_credit/transfer.py": "41130b97fc14c68d20494120a960f2bab322b138250ee0eea6359f2123c58cd3",
+    "src/ebd_credit/validation.py": "11834f6ed771fd3e16c730e11086766d06f507cdb5a695e28a5c55adef3cc3eb",
+    "scripts/run_transfer_screen.py": "9d6038f97b6d1243a0e8b72b5328e915ae89bd04bc9de76ae44574c120c338cd",
+    "tests/conftest.py": "a79a34cca8158319de327418ffce9e91936eabb95ac9a6fd1dad0bad798780a3",
+    "tests/test_ebd_calibration.py": "5591194cfb55b4f8577b9c3b144e0e1a91e6760b3adac127b9b3b5ebf41e5a1e",
+    "tests/test_ebd_cnn.py": "43b0657290b2762a2c1c746a2cc3dd53cc88be6f1e23e6718b91176334e7f94a",
+    "tests/test_ebd_credit.py": "4ab62d82c889d81381d19f74ad00025dcee011632c8035b36eaa47708531f06b",
+    "tests/test_ebd_data.py": "3149d673f6f3c01a752f007d40451b539d706007797c3d04c39b77ce18b7251d",
+    "tests/test_ebd_feedback.py": "e00b0f62391ba5fc060d91b3278d0aadc80265103cc0c8268a83f8d52a445361",
+    "tests/test_ebd_freezing.py": "27a12cd48c2d92dac2cd06d12e6d2b90ce2c035f604767be5f6264e1bc50200a",
+    "tests/test_ebd_local_update.py": "70088819756c115c6b0808be9eba3cdfbcd4b2aafe1c51a4f639967189189401",
+    "tests/test_ebd_metrics.py": "5d5f082ae50676a7314aab67738d4dca5a498c5a634506cca6377483db2fe349",
+    "tests/test_ebd_stage2_rules.py": "60d9868a8acc478be7caf589a8aa223072da8851bbc983fa6cd886961cc05528",
+    "tests/test_ebd_state.py": "a42f7a1eb435599f766e0823801b28b6be10fc956575ca9bb4f25eede78079b4",
+    "tests/test_ebd_training.py": "7a321ab047f157730488fc5c4c503a68941295304737406b87c78db669aa688f",
+    "tests/test_ebd_transfer.py": "5fce4ac248a1a189f94055a837c8b4116f5fe13cac365ba592c6d9469ab472ab",
+    "tests/test_readout_stationarity.py": "8d59f50da0e9186d9d38122a35111313f6b1a301caa657ecb6c10753092c2c8b"
+  },
+  "runner_code_combined_sha256": "394e94f17cbfd81cfb6ca79cd951bc5863d5f5b81041b0568007c0e363e8a5dc",
+  "verification": "Before launch and on resume, the runner's manifest protocol_sha256 must equal amended_config.protocol_json_hash and json_hash(manifest.code_sha256) must equal runner_code_combined_sha256."
+}

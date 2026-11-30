@@ -1,0 +1,106 @@
+{
+  "schema": 1,
+  "target_dataset": "cifar10",
+  "batch_size": 16,
+  "head_warmup": {
+    "epochs": 30,
+    "learning_rate": 0.001
+  },
+  "weight_decay": 1e-05,
+  "hidden_coefficient": 0.1,
+  "ocf_decay": 0.99,
+  "dkp_decay": 0.99,
+  "restore_correlation_decay": 0.99,
+  "readout_covariance_coefficient": 2e-09,
+  "alignment_batches": 4,
+  "alignment_batch_size": 64,
+  "activity_examples": 500,
+  "threads": 2,
+  "purpose": "Extension of the stage-A BP convolutional rate screen, 18 September 2026: its selected rate 3e-4 was the top of the grid, so one step up is added on the same cells. Decided after stage A's results were inspected, so the screen stays exploratory; everything else is unchanged.",
+  "subset_per_class": [
+    500
+  ],
+  "target_seeds": [
+    43
+  ],
+  "epochs": 40,
+  "evaluation_epochs": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32,
+    34,
+    36,
+    38,
+    40
+  ],
+  "trajectory_alignment_epochs": [
+    0,
+    1,
+    2,
+    5,
+    10,
+    20,
+    30,
+    40
+  ],
+  "health_diagnostics": true,
+  "step_diagnostics_every": 25,
+  "training_evaluation": true,
+  "validation": {
+    "per_class": 1000,
+    "seed": "regime-check-validation-v1"
+  },
+  "arms": [
+    {
+      "name": "bp_conv1e-3",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "weight_decay": 0.0,
+      "layer_learning_rates": {
+        "conv1": 0.001,
+        "conv2": 0.001,
+        "conv3": 0.001
+      }
+    }
+  ],
+  "interpretation": "Stated before running: selection is by mean stopping-half accuracy across the three EBD cells, and the comparison is against ocf_conv_bp_fc3_1e-4 from runs/ocf_conv_feedback_check_ebd_20260917 on the same cells. If rate tuning closes the gap, the earlier BP comparison was sensitive to how adaptation was distributed across layers. If a gap remains, stage B adds a normalized anchor penalty on conv1-conv3 at the selected rate, with two strengths fixed in a training-only smoke test. Selected recipes are then confirmed on fresh target cells. Exploratory throughout.",
+  "name": "bp_conv_rate_extension_20260918",
+  "backbones": [
+    {
+      "name": "ebd_s1",
+      "method": "ebd",
+      "run": "runs/ebd_backbone_cifar100_s1",
+      "step": 25000,
+      "alignment": false
+    },
+    {
+      "name": "ebd_s2",
+      "method": "ebd",
+      "run": "runs/ebd_backbone_cifar100_s2",
+      "step": 25000,
+      "alignment": false
+    },
+    {
+      "name": "ebd_s3",
+      "method": "ebd",
+      "run": "runs/ebd_backbone_cifar100_s3",
+      "step": 25000,
+      "alignment": false
+    }
+  ]
+}

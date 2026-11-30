@@ -1,0 +1,1585 @@
+{
+  "source_accuracy": {
+    "bp_tiny_s1": 14.860000000000001,
+    "ebd_s1": 15.6,
+    "bp_s1": 35.4,
+    "bp_leaky01_s1": 36.059999999999995,
+    "bp_strong_s1": 61.019999999999996,
+    "bp_strong_s2": 60.64000000000001,
+    "bp_strong_s3": 60.86,
+    "bp_strong_leaky01_s1": 61.7
+  },
+  "five_metrics": {
+    "cifar10": {
+      "Linear probe": {
+        "accuracy": 57.63625,
+        "macro_precision": 57.31641330844499,
+        "macro_recall": 57.63625,
+        "macro_f1": 57.25185662760857,
+        "macro_auc": 88.05485208333333,
+        "n": 16
+      },
+      "BP (reference)": {
+        "accuracy": 62.33,
+        "macro_precision": 62.38156201859309,
+        "macro_recall": 62.33,
+        "macro_f1": 62.20214512258663,
+        "macro_auc": 89.49010055555556,
+        "n": 16
+      },
+      "OCF": {
+        "accuracy": 62.407500000000006,
+        "macro_precision": 62.52091191401101,
+        "macro_recall": 62.407500000000006,
+        "macro_f1": 62.12306285365453,
+        "macro_auc": 90.87670861111111,
+        "n": 16
+      },
+      "DFA": {
+        "accuracy": 55.95625,
+        "macro_precision": 55.57691164250895,
+        "macro_recall": 55.95625,
+        "macro_f1": 55.438058817239664,
+        "macro_auc": 87.29174319444445,
+        "n": 16
+      },
+      "Local losses": {
+        "accuracy": 63.688750000000006,
+        "macro_precision": 63.817071887562484,
+        "macro_recall": 63.688750000000006,
+        "macro_f1": 63.58706833129294,
+        "macro_auc": 90.01220125,
+        "n": 16
+      },
+      "BP fc3 only": {
+        "accuracy": 72.25,
+        "macro_precision": 72.4461578754548,
+        "macro_recall": 72.25,
+        "macro_f1": 72.23465856320416,
+        "macro_auc": 93.76443777777777,
+        "n": 8
+      }
+    },
+    "svhn": {
+      "Linear probe": {
+        "accuracy": 57.948,
+        "macro_precision": 57.52374061183685,
+        "macro_recall": 57.948,
+        "macro_f1": 57.214037953146445,
+        "macro_auc": 85.60631444444444,
+        "n": 10
+      },
+      "BP (reference)": {
+        "accuracy": 84.084,
+        "macro_precision": 84.13845071825462,
+        "macro_recall": 84.084,
+        "macro_f1": 84.07180193569414,
+        "macro_auc": 96.62961088888889,
+        "n": 10
+      },
+      "OCF": {
+        "accuracy": 78.724,
+        "macro_precision": 79.10855511299944,
+        "macro_recall": 78.72399999999999,
+        "macro_f1": 78.68030367474019,
+        "macro_auc": 95.41391066666667,
+        "n": 10
+      },
+      "DFA": {
+        "accuracy": 56.202,
+        "macro_precision": 56.50474966961758,
+        "macro_recall": 56.202,
+        "macro_f1": 55.49177964086365,
+        "macro_auc": 85.02813,
+        "n": 10
+      },
+      "Local losses": {
+        "accuracy": 83.72,
+        "macro_precision": 83.87308244040568,
+        "macro_recall": 83.72,
+        "macro_f1": 83.7220246884995,
+        "macro_auc": 96.75868088888888,
+        "n": 10
+      }
+    },
+    "cifar10_strong": {
+      "Linear probe": {
+        "accuracy": 68.5725,
+        "macro_precision": 68.43927598860975,
+        "macro_recall": 68.5725,
+        "macro_f1": 68.40549655338856,
+        "macro_auc": 92.56024944444444,
+        "n": 8
+      },
+      "BP (reference)": {
+        "accuracy": 70.9825,
+        "macro_precision": 71.18284301412238,
+        "macro_recall": 70.9825,
+        "macro_f1": 70.91415850447333,
+        "macro_auc": 93.25373944444445,
+        "n": 8
+      },
+      "OCF": {
+        "accuracy": 71.2325,
+        "macro_precision": 71.59507555889584,
+        "macro_recall": 71.2325,
+        "macro_f1": 71.27507327534583,
+        "macro_auc": 93.754625,
+        "n": 8
+      },
+      "DFA": {
+        "accuracy": 65.865,
+        "macro_precision": 65.69591066003063,
+        "macro_recall": 65.865,
+        "macro_f1": 65.68518539748301,
+        "macro_auc": 91.38037833333334,
+        "n": 8
+      },
+      "Local losses": {
+        "accuracy": 70.6825,
+        "macro_precision": 70.8210973702464,
+        "macro_recall": 70.6825,
+        "macro_f1": 70.59315191196087,
+        "macro_auc": 93.06954333333334,
+        "n": 8
+      },
+      "BP fc3 only": {
+        "accuracy": 72.25,
+        "macro_precision": 72.4461578754548,
+        "macro_recall": 72.25,
+        "macro_f1": 72.23465856320416,
+        "macro_auc": 93.76443777777777,
+        "n": 8
+      }
+    }
+  },
+  "accuracy_cifar10": {
+    "bp_tiny_s1": {
+      "Linear probe": 44.06,
+      "BP (reference)": 50.74,
+      "OCF": 52.22,
+      "DFA": 43.84,
+      "Local losses": 54.93,
+      "OCF fc3 only": 48.260000000000005,
+      "OCF all layers": 52.22
+    },
+    "ebd_s1": {
+      "Linear probe": 45.26,
+      "BP (reference)": 51.709999999999994,
+      "OCF": 52.629999999999995,
+      "DFA": 43.56,
+      "Local losses": 55.34,
+      "OCF fc3 only": 46.9,
+      "OCF all layers": 52.629999999999995
+    },
+    "bp_s1": {
+      "Linear probe": 44.31,
+      "BP (reference)": 54.309999999999995,
+      "OCF": 52.37,
+      "DFA": 43.95,
+      "Local losses": 57.980000000000004,
+      "OCF fc3 only": 51.66,
+      "OCF all layers": 52.31
+    },
+    "bp_leaky01_s1": {
+      "Linear probe": 53.17,
+      "BP (reference)": 57.95,
+      "OCF": 57.11,
+      "DFA": 52.839999999999996,
+      "Local losses": 58.53,
+      "OCF fc3 only": 54.81,
+      "OCF all layers": 57.11
+    },
+    "bp_strong_s1": {
+      "Linear probe": 67.78999999999999,
+      "BP (reference)": 70.72,
+      "OCF": 71.28,
+      "DFA": 65.36,
+      "Local losses": 70.55,
+      "BP fc3 only": 71.77000000000001,
+      "OCF fc3 only": 71.28,
+      "OCF all layers": 69.45
+    },
+    "bp_strong_s2": {
+      "Linear probe": 68.81,
+      "BP (reference)": 71.36,
+      "OCF": 71.74000000000001,
+      "DFA": 66.32,
+      "Local losses": 70.75,
+      "BP fc3 only": 72.57,
+      "OCF fc3 only": 71.74000000000001,
+      "OCF all layers": 70.27000000000001
+    },
+    "bp_strong_s3": {
+      "Linear probe": 68.72,
+      "BP (reference)": 70.99000000000001,
+      "OCF": 71.42,
+      "DFA": 65.83000000000001,
+      "Local losses": 70.85,
+      "BP fc3 only": 72.69,
+      "OCF fc3 only": 71.42,
+      "OCF all layers": 68.96000000000001
+    },
+    "bp_strong_leaky01_s1": {
+      "Linear probe": 68.97,
+      "BP (reference)": 70.86,
+      "OCF": 70.49000000000001,
+      "DFA": 65.94999999999999,
+      "Local losses": 70.58,
+      "BP fc3 only": 71.97,
+      "OCF fc3 only": 70.49000000000001,
+      "OCF all layers": 68.0
+    }
+  },
+  "accuracy_svhn": {
+    "bp_tiny_s1": {
+      "Linear probe": 38.489999999999995,
+      "BP (reference)": 83.03,
+      "OCF": 80.16,
+      "DFA": 36.31,
+      "Local losses": 83.27000000000001,
+      "OCF fc3 only": 61.64,
+      "OCF all layers": 80.16
+    },
+    "bp_s1": {
+      "Linear probe": 45.550000000000004,
+      "BP (reference)": 81.87,
+      "OCF": 79.68,
+      "DFA": 45.709999999999994,
+      "Local losses": 82.55,
+      "OCF fc3 only": 71.72,
+      "OCF all layers": 79.68
+    },
+    "bp_leaky01_s1": {
+      "Linear probe": 66.35,
+      "BP (reference)": 84.71000000000001,
+      "OCF": 80.4,
+      "DFA": 62.85,
+      "Local losses": 83.17,
+      "OCF fc3 only": 74.49,
+      "OCF all layers": 80.4
+    },
+    "bp_strong_s1": {
+      "Linear probe": 68.64,
+      "BP (reference)": 85.53999999999999,
+      "OCF": 75.27,
+      "DFA": 67.09,
+      "Local losses": 84.67,
+      "OCF fc3 only": 75.91,
+      "OCF all layers": 75.28
+    },
+    "bp_strong_leaky01_s1": {
+      "Linear probe": 70.71000000000001,
+      "BP (reference)": 85.27,
+      "OCF": 78.11,
+      "DFA": 69.05,
+      "Local losses": 84.94,
+      "OCF fc3 only": 78.11,
+      "OCF all layers": 76.18
+    }
+  },
+  "ocf_variant": {
+    "c54": {
+      "bp_s1": "ocf_all_0.0001",
+      "bp_tiny_s1": "ocf_all_3e-05",
+      "ebd_s1": "ocf_all_0.0001",
+      "bp_leaky01_s1": "ocf_all_0.0001",
+      "bp_strong_s1": "ocf_fc3_0.001",
+      "bp_strong_s2": "ocf_fc3_0.001",
+      "bp_strong_s3": "ocf_fc3_0.001",
+      "bp_strong_leaky01_s1": "ocf_fc3_0.0001"
+    },
+    "c43": {
+      "bp_s1": "ocf_fc3_0.0003",
+      "bp_tiny_s1": "ocf_all_0.0001",
+      "ebd_s1": "ocf_all_0.0001",
+      "bp_leaky01_s1": "ocf_all_0.0001",
+      "bp_strong_s1": "ocf_fc3_0.001",
+      "bp_strong_s2": "ocf_fc3_0.001",
+      "bp_strong_s3": "ocf_fc3_0.001",
+      "bp_strong_leaky01_s1": "ocf_fc3_0.001"
+    },
+    "s54": {
+      "bp_s1": "ocf_all_0.0001",
+      "bp_strong_s1": "ocf_all_0.0001",
+      "bp_tiny_s1": "ocf_all_0.0001",
+      "bp_leaky01_s1": "ocf_all_0.0001",
+      "bp_strong_leaky01_s1": "ocf_fc3_0.001"
+    },
+    "s43": {
+      "bp_s1": "ocf_all_0.0001",
+      "bp_strong_s1": "ocf_fc3_0.001",
+      "bp_tiny_s1": "ocf_all_3e-05",
+      "bp_leaky01_s1": "ocf_all_0.0001",
+      "bp_strong_leaky01_s1": "ocf_fc3_0.001"
+    },
+    "d2000": {
+      "bp_tiny_s1": "ocf_all_3e-05",
+      "bp_strong_s1": "ocf_fc3_0.0001"
+    }
+  },
+  "held_out_five": {
+    "cifar10": {
+      "Linear probe": {
+        "accuracy": 58.9325,
+        "macro_precision": 58.586457259540936,
+        "macro_recall": 58.9325,
+        "macro_f1": 58.55677248067303,
+        "macro_auc": 88.43223055555556,
+        "n": 16
+      },
+      "BP (reference)": {
+        "accuracy": 63.59875,
+        "macro_precision": 63.55887420744849,
+        "macro_recall": 63.598749999999995,
+        "macro_f1": 63.43240317530967,
+        "macro_auc": 89.89264083333333,
+        "n": 16
+      },
+      "OCF": {
+        "accuracy": 63.73375,
+        "macro_precision": 63.81881140870554,
+        "macro_recall": 63.73375,
+        "macro_f1": 63.442714720736404,
+        "macro_auc": 91.20752444444445,
+        "n": 16
+      },
+      "DFA": {
+        "accuracy": 57.2525,
+        "macro_precision": 56.83602665297735,
+        "macro_recall": 57.2525,
+        "macro_f1": 56.73584774348127,
+        "macro_auc": 87.72826111111111,
+        "n": 16
+      },
+      "Local losses": {
+        "accuracy": 64.505,
+        "macro_precision": 64.54292277574642,
+        "macro_recall": 64.505,
+        "macro_f1": 64.35578110342777,
+        "macro_auc": 90.24514319444444,
+        "n": 16
+      }
+    },
+    "svhn": {
+      "Linear probe": {
+        "accuracy": 59.127764127764124,
+        "macro_precision": 56.428250607300434,
+        "macro_recall": 57.624701384073774,
+        "macro_f1": 56.39075735929623,
+        "macro_auc": 85.90669177589771,
+        "n": 10
+      },
+      "BP (reference)": {
+        "accuracy": 84.45536445536446,
+        "macro_precision": 83.00671563945635,
+        "macro_recall": 83.98043000277184,
+        "macro_f1": 83.41916498688698,
+        "macro_auc": 96.60093463567377,
+        "n": 10
+      },
+      "OCF": {
+        "accuracy": 79.03903903903904,
+        "macro_precision": 77.51716072473207,
+        "macro_recall": 78.15043057228537,
+        "macro_f1": 77.50639377132221,
+        "macro_auc": 95.48473317533585,
+        "n": 10
+      },
+      "DFA": {
+        "accuracy": 56.94103194103194,
+        "macro_precision": 55.17478937803193,
+        "macro_recall": 55.865508303477554,
+        "macro_f1": 54.3095921056337,
+        "macro_auc": 85.3319032208514,
+        "n": 10
+      },
+      "Local losses": {
+        "accuracy": 83.72918372918373,
+        "macro_precision": 82.30280689841788,
+        "macro_recall": 83.35590012819566,
+        "macro_f1": 82.67996689864671,
+        "macro_auc": 96.63730037923057,
+        "n": 10
+      }
+    }
+  },
+  "cost": {
+    "bp_all": {
+      "arms": 40,
+      "median_sec_per_epoch": 2.1669850212492747,
+      "median_peak_mib": 745.46923828125,
+      "median_feedback_sec": null
+    },
+    "bp_fc3": {
+      "arms": 12,
+      "median_sec_per_epoch": 1.2225512975004675,
+      "median_peak_mib": 742.828125,
+      "median_feedback_sec": null
+    },
+    "dfa_all": {
+      "arms": 40,
+      "median_sec_per_epoch": 3.0292861962472672,
+      "median_peak_mib": 781.13232421875,
+      "median_feedback_sec": null
+    },
+    "head_all": {
+      "arms": 8,
+      "median_sec_per_epoch": 1.1057570699995267,
+      "median_peak_mib": 727.84375,
+      "median_feedback_sec": null
+    },
+    "local_all": {
+      "arms": 40,
+      "median_sec_per_epoch": 3.591661436251888,
+      "median_peak_mib": 767.251953125,
+      "median_feedback_sec": null
+    },
+    "ocf_all": {
+      "arms": 40,
+      "median_sec_per_epoch": 3.2876574037451065,
+      "median_peak_mib": 782.6484375,
+      "median_feedback_sec": 0.977029700006824
+    },
+    "ocf_fc3": {
+      "arms": 32,
+      "median_sec_per_epoch": 3.1631524400007036,
+      "median_peak_mib": 780.00732421875,
+      "median_feedback_sec": 0.98126475000754
+    }
+  },
+  "displacement": {
+    "cifar10": {
+      "bp_tiny_s1": {
+        "BP (reference)": {
+          "conv1": 0.22858960926532745,
+          "conv2": 2.516164541244507,
+          "conv3": 0.8251240253448486,
+          "fc3": 1.230969786643982
+        },
+        "OCF all layers": {
+          "conv1": 0.08612533658742905,
+          "conv2": 0.7213122844696045,
+          "conv3": 0.29909756779670715,
+          "fc3": 0.9298449158668518
+        },
+        "DFA": {
+          "conv1": 0.0009855582611635327,
+          "conv2": 0.0074535696767270565,
+          "conv3": 0.002107987180352211,
+          "fc3": 0.005997109226882458
+        },
+        "Local losses": {
+          "conv1": 0.358569860458374,
+          "conv2": 4.781419277191162,
+          "conv3": 2.1480085849761963,
+          "fc3": 3.873769760131836
+        }
+      },
+      "ebd_s1": {
+        "BP (reference)": {
+          "conv1": 0.16020841896533966,
+          "conv2": 0.5489018559455872,
+          "conv3": 0.3939066529273987,
+          "fc3": 0.2452986091375351
+        },
+        "OCF all layers": {
+          "conv1": 0.1801939606666565,
+          "conv2": 0.4565278887748718,
+          "conv3": 0.32371872663497925,
+          "fc3": 0.709956169128418
+        },
+        "DFA": {
+          "conv1": 0.003954841289669275,
+          "conv2": 0.00937324296683073,
+          "conv3": 0.005631046369671822,
+          "fc3": 0.011172469705343246
+        },
+        "Local losses": {
+          "conv1": 0.3246009945869446,
+          "conv2": 1.650238275527954,
+          "conv3": 1.3920382261276245,
+          "fc3": 1.6583303213119507
+        }
+      },
+      "bp_s1": {
+        "BP (reference)": {
+          "conv1": 0.28972703218460083,
+          "conv2": 1.0822210311889648,
+          "conv3": 0.4899517893791199,
+          "fc3": 0.9448472857475281
+        },
+        "OCF all layers": {
+          "conv1": 0.23473437130451202,
+          "conv2": 0.8121668696403503,
+          "conv3": 0.2823353111743927,
+          "fc3": 0.7504168748855591
+        },
+        "DFA": {
+          "conv1": 0.0021299521904438734,
+          "conv2": 0.008713670074939728,
+          "conv3": 0.0029874444007873535,
+          "fc3": 0.006802685558795929
+        },
+        "Local losses": {
+          "conv1": 0.477398544549942,
+          "conv2": 2.6916630268096924,
+          "conv3": 1.5868732929229736,
+          "fc3": 2.5796658992767334
+        }
+      },
+      "bp_leaky01_s1": {
+        "BP (reference)": {
+          "conv1": 0.21926920115947723,
+          "conv2": 1.175563097000122,
+          "conv3": 0.4516415596008301,
+          "fc3": 0.7993730306625366
+        },
+        "OCF all layers": {
+          "conv1": 0.32840248942375183,
+          "conv2": 0.9679657220840454,
+          "conv3": 0.41301339864730835,
+          "fc3": 1.3774994611740112
+        },
+        "DFA": {
+          "conv1": 0.0013902598293498158,
+          "conv2": 0.006886942777782679,
+          "conv3": 0.0028870846144855022,
+          "fc3": 0.006392315495759249
+        },
+        "Local losses": {
+          "conv1": 0.3559266924858093,
+          "conv2": 2.945918083190918,
+          "conv3": 1.4849810600280762,
+          "fc3": 2.377876043319702
+        }
+      },
+      "bp_strong_s1": {
+        "BP (reference)": {
+          "conv1": 0.01978897675871849,
+          "conv2": 0.20377540588378906,
+          "conv3": 0.05216648429632187,
+          "fc3": 0.09041949361562729
+        },
+        "OCF all layers": {
+          "conv1": 0.05897025391459465,
+          "conv2": 0.35224246978759766,
+          "conv3": 0.08455869555473328,
+          "fc3": 0.12431132048368454
+        },
+        "DFA": {
+          "conv1": 0.004977671895176172,
+          "conv2": 0.018598584458231926,
+          "conv3": 0.0034036480356007814,
+          "fc3": 0.005399077199399471
+        },
+        "Local losses": {
+          "conv1": 0.024698013439774513,
+          "conv2": 0.2192806899547577,
+          "conv3": 0.06834252923727036,
+          "fc3": 0.07995040714740753
+        }
+      },
+      "bp_strong_s2": {
+        "BP (reference)": {
+          "conv1": 0.08997147530317307,
+          "conv2": 1.097314715385437,
+          "conv3": 0.2652117908000946,
+          "fc3": 0.1946779042482376
+        },
+        "OCF all layers": {
+          "conv1": 0.02167421765625477,
+          "conv2": 0.11840205639600754,
+          "conv3": 0.026298291981220245,
+          "fc3": 0.049980390816926956
+        },
+        "DFA": {
+          "conv1": 0.004935933277010918,
+          "conv2": 0.02026519365608692,
+          "conv3": 0.003462886204943061,
+          "fc3": 0.00568172475323081
+        },
+        "Local losses": {
+          "conv1": 0.04762902110815048,
+          "conv2": 0.45911553502082825,
+          "conv3": 0.15445572137832642,
+          "fc3": 0.1590486466884613
+        }
+      },
+      "bp_strong_s3": {
+        "BP (reference)": {
+          "conv1": 0.043621525168418884,
+          "conv2": 0.4050436317920685,
+          "conv3": 0.11122778058052063,
+          "fc3": 0.06620730459690094
+        },
+        "OCF all layers": {
+          "conv1": 0.023728488013148308,
+          "conv2": 0.11360597610473633,
+          "conv3": 0.023635897785425186,
+          "fc3": 0.04552033916115761
+        },
+        "DFA": {
+          "conv1": 0.003223561681807041,
+          "conv2": 0.012601806782186031,
+          "conv3": 0.002203527605161071,
+          "fc3": 0.0034454120323061943
+        },
+        "Local losses": {
+          "conv1": 0.04510601609945297,
+          "conv2": 0.4251210689544678,
+          "conv3": 0.1599707305431366,
+          "fc3": 0.1557673066854477
+        }
+      },
+      "bp_strong_leaky01_s1": {
+        "BP (reference)": {
+          "conv1": 0.013386235572397709,
+          "conv2": 0.12805235385894775,
+          "conv3": 0.032640572637319565,
+          "fc3": 0.056505098938941956
+        },
+        "OCF all layers": {
+          "conv1": 0.058981504291296005,
+          "conv2": 0.29922086000442505,
+          "conv3": 0.07374938577413559,
+          "fc3": 0.11428432166576385
+        },
+        "DFA": {
+          "conv1": 0.006467823870480061,
+          "conv2": 0.02483726479113102,
+          "conv3": 0.003965836018323898,
+          "fc3": 0.00651848828420043
+        },
+        "Local losses": {
+          "conv1": 0.018140822649002075,
+          "conv2": 0.17540837824344635,
+          "conv3": 0.060354240238666534,
+          "fc3": 0.0711423009634018
+        }
+      }
+    },
+    "svhn": {
+      "bp_tiny_s1": {
+        "BP (reference)": {
+          "conv1": 0.2922438085079193,
+          "conv2": 3.1192805767059326,
+          "conv3": 0.9648993611335754,
+          "fc3": 1.2687808275222778
+        },
+        "OCF all layers": {
+          "conv1": 0.2078695446252823,
+          "conv2": 1.3505626916885376,
+          "conv3": 0.5561276078224182,
+          "fc3": 1.8447016477584839
+        },
+        "DFA": {
+          "conv1": 0.0010454744333401322,
+          "conv2": 0.008064404129981995,
+          "conv3": 0.0021740682423114777,
+          "fc3": 0.0060668508522212505
+        },
+        "Local losses": {
+          "conv1": 0.5140194296836853,
+          "conv2": 5.470056533813477,
+          "conv3": 1.9461292028427124,
+          "fc3": 3.121574878692627
+        }
+      },
+      "bp_s1": {
+        "BP (reference)": {
+          "conv1": 0.6179966330528259,
+          "conv2": 3.626415729522705,
+          "conv3": 1.607924461364746,
+          "fc3": 0.806877613067627
+        },
+        "OCF all layers": {
+          "conv1": 0.38431301712989807,
+          "conv2": 0.8952164053916931,
+          "conv3": 0.3118795156478882,
+          "fc3": 0.4517909586429596
+        },
+        "DFA": {
+          "conv1": 0.004589932505041361,
+          "conv2": 0.020842311903834343,
+          "conv3": 0.007801162078976631,
+          "fc3": 0.013429317623376846
+        },
+        "Local losses": {
+          "conv1": 0.9950882792472839,
+          "conv2": 6.441596984863281,
+          "conv3": 2.8550078868865967,
+          "fc3": 3.565363883972168
+        }
+      },
+      "bp_leaky01_s1": {
+        "BP (reference)": {
+          "conv1": 0.5866798758506775,
+          "conv2": 3.9987683296203613,
+          "conv3": 1.5768271684646606,
+          "fc3": 0.8135799765586853
+        },
+        "OCF all layers": {
+          "conv1": 0.43905988335609436,
+          "conv2": 1.0448049306869507,
+          "conv3": 0.38240334391593933,
+          "fc3": 1.4009928703308105
+        },
+        "DFA": {
+          "conv1": 0.0029852904845029116,
+          "conv2": 0.016964759677648544,
+          "conv3": 0.006152282934635878,
+          "fc3": 0.016835344955325127
+        },
+        "Local losses": {
+          "conv1": 0.3688647150993347,
+          "conv2": 3.260277271270752,
+          "conv3": 1.30308997631073,
+          "fc3": 2.012472152709961
+        }
+      },
+      "bp_strong_s1": {
+        "BP (reference)": {
+          "conv1": 0.3198010325431824,
+          "conv2": 3.1493282318115234,
+          "conv3": 0.8438152074813843,
+          "fc3": 0.158544659614563
+        },
+        "OCF all layers": {
+          "conv1": 0.19264651834964752,
+          "conv2": 0.879825234413147,
+          "conv3": 0.24338071048259735,
+          "fc3": 0.17890243232250214
+        },
+        "DFA": {
+          "conv1": 0.0035220826976001263,
+          "conv2": 0.014566363766789436,
+          "conv3": 0.0026010586880147457,
+          "fc3": 0.003810484427958727
+        },
+        "Local losses": {
+          "conv1": 0.42120063304901123,
+          "conv2": 4.605998516082764,
+          "conv3": 1.0337803363800049,
+          "fc3": 0.6604280471801758
+        }
+      },
+      "bp_strong_leaky01_s1": {
+        "BP (reference)": {
+          "conv1": 0.25177210569381714,
+          "conv2": 2.6455068588256836,
+          "conv3": 0.6948793530464172,
+          "fc3": 0.15023061633110046
+        },
+        "OCF all layers": {
+          "conv1": 0.1930316537618637,
+          "conv2": 0.7103676795959473,
+          "conv3": 0.18728335201740265,
+          "fc3": 0.16964241862297058
+        },
+        "DFA": {
+          "conv1": 0.0019968708511441946,
+          "conv2": 0.00929582491517067,
+          "conv3": 0.0015767936129122972,
+          "fc3": 0.0026752871926873922
+        },
+        "Local losses": {
+          "conv1": 0.6434724926948547,
+          "conv2": 5.1207780838012695,
+          "conv3": 1.171276569366455,
+          "fc3": 0.99136883020401
+        }
+      }
+    }
+  },
+  "e3": {
+    "bp_s1": {
+      "bp_drop": 3.8607999999999865,
+      "ocf_drop": 3.654400000000002,
+      "gap": 0.20639999999998437,
+      "reading": "no difference",
+      "mean_corrupted": {
+        "Linear probe": 41.327200000000005,
+        "BP (reference)": 50.29920000000001,
+        "OCF": 50.065599999999996,
+        "DFA": 41.4928,
+        "Local losses": 53.8408
+      }
+    },
+    "bp_tiny_s1": {
+      "bp_drop": 4.761600000000005,
+      "ocf_drop": 4.743199999999997,
+      "gap": 0.018400000000007743,
+      "reading": "no difference",
+      "mean_corrupted": {
+        "Linear probe": 40.66,
+        "BP (reference)": 46.2384,
+        "OCF": 46.8968,
+        "DFA": 40.675999999999995,
+        "Local losses": 50.303200000000004
+      }
+    },
+    "ebd_s1": {
+      "bp_drop": 4.247999999999996,
+      "ocf_drop": 4.071999999999997,
+      "gap": 0.17599999999999838,
+      "reading": "no difference",
+      "mean_corrupted": {
+        "Linear probe": 41.3472,
+        "BP (reference)": 47.512,
+        "OCF": 48.748000000000005,
+        "DFA": 40.4912,
+        "Local losses": 51.33040000000001
+      }
+    },
+    "bp_leaky01_s1": {
+      "bp_drop": 4.005600000000009,
+      "ocf_drop": 4.979199999999995,
+      "gap": -0.973599999999986,
+      "reading": "OCF less robust",
+      "mean_corrupted": {
+        "Linear probe": 49.2952,
+        "BP (reference)": 53.31439999999999,
+        "OCF": 52.720800000000004,
+        "DFA": 48.760799999999996,
+        "Local losses": 54.288000000000004
+      }
+    },
+    "bp_strong_s1": {
+      "bp_drop": 16.704000000000008,
+      "ocf_drop": 17.1064,
+      "gap": -0.402399999999993,
+      "reading": "no difference",
+      "mean_corrupted": {
+        "Linear probe": 51.9296,
+        "BP (reference)": 54.215999999999994,
+        "OCF": 53.833600000000004,
+        "DFA": 49.28000000000001,
+        "Local losses": 54.08160000000001
+      }
+    },
+    "bp_strong_s2": {
+      "bp_drop": 15.300799999999992,
+      "ocf_drop": 17.25040000000001,
+      "gap": -1.949600000000018,
+      "reading": "OCF less robust",
+      "mean_corrupted": {
+        "Linear probe": 52.8872,
+        "BP (reference)": 55.39920000000001,
+        "OCF": 53.8696,
+        "DFA": 51.056000000000004,
+        "Local losses": 54.8392
+      }
+    },
+    "bp_strong_s3": {
+      "bp_drop": 15.780800000000006,
+      "ocf_drop": 15.899200000000002,
+      "gap": -0.11839999999999584,
+      "reading": "no difference",
+      "mean_corrupted": {
+        "Linear probe": 52.83359999999999,
+        "BP (reference)": 54.9392,
+        "OCF": 55.380799999999994,
+        "DFA": 49.432,
+        "Local losses": 55.2568
+      }
+    },
+    "bp_strong_leaky01_s1": {
+      "bp_drop": 15.85280000000001,
+      "ocf_drop": 14.867200000000002,
+      "gap": 0.9856000000000087,
+      "reading": "OCF more robust",
+      "mean_corrupted": {
+        "Linear probe": 54.035199999999996,
+        "BP (reference)": 54.8672,
+        "OCF": 55.6728,
+        "DFA": 50.83280000000001,
+        "Local losses": 55.376799999999996
+      }
+    }
+  },
+  "e3_c7": {
+    "backbones": 8,
+    "ocf_more_robust": 1,
+    "supported": false
+  },
+  "pooled": {
+    "cifar10": {
+      "per_backbone": {
+        "bp_s1": {
+          "DFA": {
+            "seeds": [
+              9.78,
+              7.06
+            ],
+            "mean": 8.42,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Local losses": {
+            "seeds": [
+              -4.620000000000002,
+              -6.600000000000006
+            ],
+            "mean": -5.610000000000004,
+            "reading": "loss",
+            "signs_agree": true
+          },
+          "BP (reference)": {
+            "seeds": [
+              -0.43999999999999595,
+              -3.4399999999999986
+            ],
+            "mean": -1.9399999999999973,
+            "reading": "loss",
+            "signs_agree": true
+          },
+          "Linear probe": {
+            "seeds": [
+              9.600000000000003,
+              6.519999999999998
+            ],
+            "mean": 8.06,
+            "reading": "win",
+            "signs_agree": true
+          }
+        },
+        "bp_tiny_s1": {
+          "DFA": {
+            "seeds": [
+              7.7599999999999945,
+              9.000000000000002
+            ],
+            "mean": 8.379999999999999,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Local losses": {
+            "seeds": [
+              -4.0000000000000036,
+              -1.419999999999999
+            ],
+            "mean": -2.7100000000000013,
+            "reading": "loss",
+            "signs_agree": true
+          },
+          "BP (reference)": {
+            "seeds": [
+              0.6399999999999961,
+              2.32
+            ],
+            "mean": 1.479999999999998,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Linear probe": {
+            "seeds": [
+              7.359999999999994,
+              8.96
+            ],
+            "mean": 8.159999999999997,
+            "reading": "win",
+            "signs_agree": true
+          }
+        },
+        "ebd_s1": {
+          "DFA": {
+            "seeds": [
+              8.96,
+              9.18
+            ],
+            "mean": 9.07,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Local losses": {
+            "seeds": [
+              -3.280000000000005,
+              -2.1399999999999975
+            ],
+            "mean": -2.7100000000000013,
+            "reading": "loss",
+            "signs_agree": true
+          },
+          "BP (reference)": {
+            "seeds": [
+              1.0600000000000054,
+              0.7800000000000029
+            ],
+            "mean": 0.9200000000000041,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Linear probe": {
+            "seeds": [
+              7.700000000000001,
+              7.0399999999999965
+            ],
+            "mean": 7.369999999999999,
+            "reading": "win",
+            "signs_agree": true
+          }
+        },
+        "bp_leaky01_s1": {
+          "DFA": {
+            "seeds": [
+              5.259999999999998,
+              3.280000000000005
+            ],
+            "mean": 4.270000000000001,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Local losses": {
+            "seeds": [
+              -1.5800000000000036,
+              -1.2599999999999945
+            ],
+            "mean": -1.419999999999999,
+            "reading": "loss",
+            "signs_agree": true
+          },
+          "BP (reference)": {
+            "seeds": [
+              0.37999999999999146,
+              -2.059999999999995
+            ],
+            "mean": -0.8400000000000019,
+            "reading": "loss",
+            "signs_agree": false
+          },
+          "Linear probe": {
+            "seeds": [
+              4.779999999999996,
+              3.1000000000000028
+            ],
+            "mean": 3.9399999999999995,
+            "reading": "win",
+            "signs_agree": true
+          }
+        },
+        "bp_strong_s1": {
+          "DFA": {
+            "seeds": [
+              5.800000000000005,
+              6.03999999999999
+            ],
+            "mean": 5.919999999999998,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Local losses": {
+            "seeds": [
+              0.26000000000000467,
+              1.19999999999999
+            ],
+            "mean": 0.7299999999999973,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "BP (reference)": {
+            "seeds": [
+              0.019999999999997797,
+              1.0999999999999899
+            ],
+            "mean": 0.5599999999999938,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Linear probe": {
+            "seeds": [
+              3.4800000000000053,
+              3.499999999999992
+            ],
+            "mean": 3.4899999999999984,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Control: OCF fc3 \u2212 BP fc3": {
+            "seeds": [
+              -0.30000000000000027,
+              -0.6800000000000028
+            ],
+            "mean": -0.49000000000000155,
+            "reading": "tie",
+            "signs_agree": true
+          }
+        },
+        "bp_strong_s2": {
+          "DFA": {
+            "seeds": [
+              4.400000000000004,
+              6.440000000000001
+            ],
+            "mean": 5.420000000000003,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Local losses": {
+            "seeds": [
+              0.9200000000000097,
+              1.0600000000000054
+            ],
+            "mean": 0.9900000000000075,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "BP (reference)": {
+            "seeds": [
+              0.42000000000000925,
+              0.34000000000000696
+            ],
+            "mean": 0.3800000000000081,
+            "reading": "tie",
+            "signs_agree": true
+          },
+          "Linear probe": {
+            "seeds": [
+              2.180000000000004,
+              3.6800000000000055
+            ],
+            "mean": 2.930000000000005,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Control: OCF fc3 \u2212 BP fc3": {
+            "seeds": [
+              -0.9399999999999964,
+              -0.7199999999999984
+            ],
+            "mean": -0.8299999999999974,
+            "reading": "loss",
+            "signs_agree": true
+          }
+        },
+        "bp_strong_s3": {
+          "DFA": {
+            "seeds": [
+              5.899999999999994,
+              5.2800000000000065
+            ],
+            "mean": 5.59,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Local losses": {
+            "seeds": [
+              0.6599999999999939,
+              0.48000000000000265
+            ],
+            "mean": 0.5699999999999983,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "BP (reference)": {
+            "seeds": [
+              0.5599999999999938,
+              0.30000000000000027
+            ],
+            "mean": 0.42999999999999705,
+            "reading": "tie",
+            "signs_agree": true
+          },
+          "Linear probe": {
+            "seeds": [
+              2.9000000000000026,
+              2.500000000000002
+            ],
+            "mean": 2.7000000000000024,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Control: OCF fc3 \u2212 BP fc3": {
+            "seeds": [
+              -1.0000000000000009,
+              -1.539999999999997
+            ],
+            "mean": -1.269999999999999,
+            "reading": "loss",
+            "signs_agree": true
+          }
+        },
+        "bp_strong_leaky01_s1": {
+          "DFA": {
+            "seeds": [
+              4.300000000000004,
+              4.7800000000000065
+            ],
+            "mean": 4.540000000000005,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Local losses": {
+            "seeds": [
+              0.14000000000000679,
+              -0.31999999999999806
+            ],
+            "mean": -0.08999999999999564,
+            "reading": "tie",
+            "signs_agree": false
+          },
+          "BP (reference)": {
+            "seeds": [
+              -0.18000000000000238,
+              -0.5599999999999938
+            ],
+            "mean": -0.3699999999999981,
+            "reading": "tie",
+            "signs_agree": true
+          },
+          "Linear probe": {
+            "seeds": [
+              1.419999999999999,
+              1.6199999999999992
+            ],
+            "mean": 1.5199999999999991,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Control: OCF fc3 \u2212 BP fc3": {
+            "seeds": [
+              -0.9599999999999942,
+              -2.0000000000000018
+            ],
+            "mean": -1.479999999999998,
+            "reading": "loss",
+            "signs_agree": true
+          }
+        }
+      },
+      "strong_relu_pooled": {
+        "DFA": {
+          "backbones": [
+            "bp_strong_s1",
+            "bp_strong_s2",
+            "bp_strong_s3"
+          ],
+          "mean": 5.6433333333333335,
+          "t95": [
+            5.011737878675498,
+            6.274928787991169
+          ]
+        },
+        "Local losses": {
+          "backbones": [
+            "bp_strong_s1",
+            "bp_strong_s2",
+            "bp_strong_s3"
+          ],
+          "mean": 0.7633333333333344,
+          "t95": [
+            0.23671613595198138,
+            1.2899505307146875
+          ]
+        },
+        "BP (reference)": {
+          "backbones": [
+            "bp_strong_s1",
+            "bp_strong_s2",
+            "bp_strong_s3"
+          ],
+          "mean": 0.45666666666666633,
+          "t95": [
+            0.22583256243210895,
+            0.6875007709012237
+          ]
+        },
+        "Linear probe": {
+          "backbones": [
+            "bp_strong_s1",
+            "bp_strong_s2",
+            "bp_strong_s3"
+          ],
+          "mean": 3.040000000000002,
+          "t95": [
+            2.030551294699271,
+            4.049448705300732
+          ]
+        },
+        "Control: OCF fc3 \u2212 BP fc3": {
+          "backbones": [
+            "bp_strong_s1",
+            "bp_strong_s2",
+            "bp_strong_s3"
+          ],
+          "mean": -0.8633333333333326,
+          "t95": [
+            -1.8348758164897678,
+            0.10820914982310259
+          ]
+        }
+      },
+      "c3": {
+        "no_loss": true,
+        "wins": 8,
+        "backbones": 8,
+        "supported": true
+      },
+      "local_beats_ocf_on_strong": {
+        "losses": 0,
+        "strong_backbones": 4,
+        "applies": false
+      },
+      "c8": {
+        "bp_s1": "loss",
+        "bp_tiny_s1": "win",
+        "ebd_s1": "win",
+        "bp_leaky01_s1": "loss",
+        "bp_strong_s1": "win",
+        "bp_strong_s2": "tie",
+        "bp_strong_s3": "tie",
+        "bp_strong_leaky01_s1": "tie"
+      },
+      "inputs": [
+        "runs/g_e2b_summary_20261124/e2b_summary.json",
+        "runs/t43_e2b_summary_20261124/e2b_summary.json"
+      ]
+    },
+    "svhn": {
+      "per_backbone": {
+        "bp_s1": {
+          "DFA": {
+            "seeds": [
+              32.49999999999999,
+              35.440000000000005
+            ],
+            "mean": 33.97,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Local losses": {
+            "seeds": [
+              -3.9200000000000013,
+              -1.8199999999999994
+            ],
+            "mean": -2.87,
+            "reading": "loss",
+            "signs_agree": true
+          },
+          "BP (reference)": {
+            "seeds": [
+              -2.980000000000005,
+              -1.3999999999999901
+            ],
+            "mean": -2.1899999999999977,
+            "reading": "loss",
+            "signs_agree": true
+          },
+          "Linear probe": {
+            "seeds": [
+              32.959999999999994,
+              35.300000000000004
+            ],
+            "mean": 34.129999999999995,
+            "reading": "win",
+            "signs_agree": true
+          }
+        },
+        "bp_strong_s1": {
+          "DFA": {
+            "seeds": [
+              8.140000000000002,
+              8.219999999999994
+            ],
+            "mean": 8.179999999999998,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Local losses": {
+            "seeds": [
+              -9.360000000000001,
+              -9.440000000000005
+            ],
+            "mean": -9.400000000000002,
+            "reading": "loss",
+            "signs_agree": true
+          },
+          "BP (reference)": {
+            "seeds": [
+              -10.280000000000001,
+              -10.260000000000002
+            ],
+            "mean": -10.270000000000001,
+            "reading": "loss",
+            "signs_agree": true
+          },
+          "Linear probe": {
+            "seeds": [
+              6.179999999999996,
+              7.079999999999997
+            ],
+            "mean": 6.629999999999997,
+            "reading": "win",
+            "signs_agree": true
+          }
+        },
+        "bp_tiny_s1": {
+          "DFA": {
+            "seeds": [
+              44.13999999999999,
+              43.56
+            ],
+            "mean": 43.849999999999994,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Local losses": {
+            "seeds": [
+              -2.500000000000002,
+              -3.720000000000001
+            ],
+            "mean": -3.1100000000000017,
+            "reading": "loss",
+            "signs_agree": true
+          },
+          "BP (reference)": {
+            "seeds": [
+              -2.300000000000002,
+              -3.4399999999999986
+            ],
+            "mean": -2.87,
+            "reading": "loss",
+            "signs_agree": true
+          },
+          "Linear probe": {
+            "seeds": [
+              41.78,
+              41.559999999999995
+            ],
+            "mean": 41.67,
+            "reading": "win",
+            "signs_agree": true
+          }
+        },
+        "bp_leaky01_s1": {
+          "DFA": {
+            "seeds": [
+              19.520000000000003,
+              15.580000000000005
+            ],
+            "mean": 17.550000000000004,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Local losses": {
+            "seeds": [
+              -2.299999999999991,
+              -3.2399999999999984
+            ],
+            "mean": -2.7699999999999947,
+            "reading": "loss",
+            "signs_agree": true
+          },
+          "BP (reference)": {
+            "seeds": [
+              -4.499999999999993,
+              -4.11999999999999
+            ],
+            "mean": -4.309999999999992,
+            "reading": "loss",
+            "signs_agree": true
+          },
+          "Linear probe": {
+            "seeds": [
+              14.240000000000009,
+              13.860000000000007
+            ],
+            "mean": 14.050000000000008,
+            "reading": "win",
+            "signs_agree": true
+          }
+        },
+        "bp_strong_leaky01_s1": {
+          "DFA": {
+            "seeds": [
+              9.299999999999997,
+              8.820000000000006
+            ],
+            "mean": 9.060000000000002,
+            "reading": "win",
+            "signs_agree": true
+          },
+          "Local losses": {
+            "seeds": [
+              -6.300000000000006,
+              -7.359999999999999
+            ],
+            "mean": -6.830000000000003,
+            "reading": "loss",
+            "signs_agree": true
+          },
+          "BP (reference)": {
+            "seeds": [
+              -6.679999999999997,
+              -7.639999999999992
+            ],
+            "mean": -7.159999999999995,
+            "reading": "loss",
+            "signs_agree": true
+          },
+          "Linear probe": {
+            "seeds": [
+              8.260000000000002,
+              6.540000000000001
+            ],
+            "mean": 7.400000000000001,
+            "reading": "win",
+            "signs_agree": true
+          }
+        }
+      },
+      "strong_relu_pooled": {
+        "DFA": {
+          "backbones": [
+            "bp_strong_s1"
+          ],
+          "mean": 8.179999999999998,
+          "t95": null
+        },
+        "Local losses": {
+          "backbones": [
+            "bp_strong_s1"
+          ],
+          "mean": -9.400000000000002,
+          "t95": null
+        },
+        "BP (reference)": {
+          "backbones": [
+            "bp_strong_s1"
+          ],
+          "mean": -10.270000000000001,
+          "t95": null
+        },
+        "Linear probe": {
+          "backbones": [
+            "bp_strong_s1"
+          ],
+          "mean": 6.629999999999997,
+          "t95": null
+        }
+      },
+      "c3": {
+        "no_loss": true,
+        "wins": 5,
+        "backbones": 5,
+        "supported": true
+      },
+      "local_beats_ocf_on_strong": {
+        "losses": 2,
+        "strong_backbones": 2,
+        "applies": true
+      },
+      "c8": {
+        "bp_s1": "loss",
+        "bp_strong_s1": "loss",
+        "bp_tiny_s1": "loss",
+        "bp_leaky01_s1": "loss",
+        "bp_strong_leaky01_s1": "loss"
+      },
+      "inputs": [
+        "runs/g_s_summary_20261124/e2b_summary.json",
+        "runs/t43_s_summary_20261124/e2b_summary.json"
+      ]
+    }
+  }
+}

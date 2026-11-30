@@ -1,0 +1,24 @@
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "ebd-transfer"
+version = "0.1.0"
+description = "Output-covariance feedback (OCF): backpropagation-free fine-tuning of pretrained CNNs"
+requires-python = ">=3.11"
+dependencies = ["torch>=2.4,<3", "numpy>=1.26", "PyYAML>=6"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+plots = ["matplotlib>=3.8"]
+cifar = ["torchvision>=0.19"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+include = ["ebd_credit*"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+addopts = "-ra"

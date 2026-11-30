@@ -1,0 +1,204 @@
+{
+  "schema": 1,
+  "target_dataset": "cifar10",
+  "batch_size": 16,
+  "head_warmup": {
+    "epochs": 30,
+    "learning_rate": 0.001
+  },
+  "weight_decay": 1e-05,
+  "hidden_coefficient": 0.1,
+  "ocf_decay": 0.99,
+  "dkp_decay": 0.99,
+  "restore_correlation_decay": 0.99,
+  "readout_covariance_coefficient": 2e-09,
+  "alignment_batches": 4,
+  "alignment_batch_size": 64,
+  "activity_examples": 500,
+  "threads": 2,
+  "purpose": "Rate-range calibration, declared 21 September 2026, BEFORE its results are read. Diagnostic only: it exists to set a fair grid for the broadcast comparator and produces no scientific claim. The abandoned first attempt gave OCF, DFA and DKP the same 1e-6..1e-4 grid, but their feedback matrices differ in scale by orders of magnitude (DFA's rows are normalized to unit expected norm; OCF's covariance is much smaller), so a shared grid may be unfair to one of them. One cell (ebd_s1, seed 53, 500/class), five decades 1e-7..1e-3, 10 epochs. DECLARED SELECTION RULE, fixed before reading anything: for each rule, take the rate with the best stopping-half accuracy over the 10 epochs; the comparator grid for that rule is that rate plus two half-decade steps either side. If a rule's best rate is at an edge of 1e-7..1e-3, its range is reported as unresolved and the check is extended once in that direction before the comparator runs. Training partition only.",
+  "subset_per_class": [
+    500
+  ],
+  "target_seeds": [
+    53
+  ],
+  "epochs": 10,
+  "evaluation_epochs": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10
+  ],
+  "health_diagnostics": true,
+  "step_diagnostics_every": 25,
+  "training_evaluation": true,
+  "validation": {
+    "per_class": 1000,
+    "seed": "regime-check-validation-v1"
+  },
+  "arms": [
+    {
+      "name": "ocf_conv_1e-07",
+      "rule": "ocf",
+      "learning_rate": 1e-07,
+      "epochs": 10,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_conv_1e-06",
+      "rule": "ocf",
+      "learning_rate": 1e-06,
+      "epochs": 10,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_conv_1e-05",
+      "rule": "ocf",
+      "learning_rate": 1e-05,
+      "epochs": 10,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_conv_0.0001",
+      "rule": "ocf",
+      "learning_rate": 0.0001,
+      "epochs": 10,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_conv_0.001",
+      "rule": "ocf",
+      "learning_rate": 0.001,
+      "epochs": 10,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_conv_1e-07",
+      "rule": "dfa",
+      "learning_rate": 1e-07,
+      "epochs": 10,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_conv_1e-06",
+      "rule": "dfa",
+      "learning_rate": 1e-06,
+      "epochs": 10,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_conv_1e-05",
+      "rule": "dfa",
+      "learning_rate": 1e-05,
+      "epochs": 10,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_conv_0.0001",
+      "rule": "dfa",
+      "learning_rate": 0.0001,
+      "epochs": 10,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dfa_conv_0.001",
+      "rule": "dfa",
+      "learning_rate": 0.001,
+      "epochs": 10,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dkp_conv_1e-07",
+      "rule": "dkp",
+      "learning_rate": 1e-07,
+      "epochs": 10,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dkp_conv_1e-06",
+      "rule": "dkp",
+      "learning_rate": 1e-06,
+      "epochs": 10,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dkp_conv_1e-05",
+      "rule": "dkp",
+      "learning_rate": 1e-05,
+      "epochs": 10,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dkp_conv_0.0001",
+      "rule": "dkp",
+      "learning_rate": 0.0001,
+      "epochs": 10,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "dkp_conv_0.001",
+      "rule": "dkp",
+      "learning_rate": 0.001,
+      "epochs": 10,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    }
+  ],
+  "name": "broadcast_rate_range_check",
+  "backbones": [
+    {
+      "name": "ebd_s1",
+      "method": "ebd",
+      "run": "runs/ebd_backbone_cifar100_s1",
+      "step": 25000,
+      "alignment": false
+    }
+  ]
+}

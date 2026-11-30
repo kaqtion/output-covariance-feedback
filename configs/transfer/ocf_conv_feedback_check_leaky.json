@@ -1,0 +1,125 @@
+{
+  "schema": 1,
+  "target_dataset": "cifar10",
+  "batch_size": 16,
+  "head_warmup": {
+    "epochs": 30,
+    "learning_rate": 0.001
+  },
+  "weight_decay": 1e-05,
+  "hidden_coefficient": 0.1,
+  "ocf_decay": 0.99,
+  "dkp_decay": 0.99,
+  "restore_correlation_decay": 0.99,
+  "readout_covariance_coefficient": 2e-09,
+  "alignment_batches": 4,
+  "alignment_batch_size": 64,
+  "activity_examples": 500,
+  "threads": 2,
+  "purpose": "Exploratory controlled test of convolutional feedback, 17 September 2026: with BP on fc3 and the exact readout gradient in both arms, OCF feedback for conv1-conv3 against the mean Jacobian refreshed every epoch (an oracle using downstream derivatives). Training partition only; the regime check's validation split and target subsets.",
+  "subset_per_class": [
+    500
+  ],
+  "target_seeds": [
+    43
+  ],
+  "epochs": 40,
+  "evaluation_epochs": [
+    0,
+    2,
+    4,
+    6,
+    8,
+    10,
+    12,
+    14,
+    16,
+    18,
+    20,
+    22,
+    24,
+    26,
+    28,
+    30,
+    32,
+    34,
+    36,
+    38,
+    40
+  ],
+  "trajectory_alignment_epochs": [
+    0,
+    1,
+    2,
+    5,
+    10,
+    20,
+    30,
+    40
+  ],
+  "health_diagnostics": true,
+  "step_diagnostics_every": 25,
+  "training_evaluation": true,
+  "validation": {
+    "per_class": 1000,
+    "seed": "regime-check-validation-v1"
+  },
+  "arms": [
+    {
+      "name": "ocf_conv_bp_fc3_1e-4",
+      "rule": "ocf",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "meanj_conv_bp_fc3_1e-4",
+      "rule": "jacfb",
+      "learning_rate": 0.0001,
+      "epochs": 40,
+      "bp_layers": [
+        "fc3"
+      ],
+      "precondition": false,
+      "refresh_epochs": 1,
+      "weight_decay": 0.0
+    },
+    {
+      "name": "ocf_conv_bp_fc3_3e-5",
+      "rule": "ocf",
+      "learning_rate": 3e-05,
+      "epochs": 40,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "meanj_conv_bp_fc3_3e-5",
+      "rule": "jacfb",
+      "learning_rate": 3e-05,
+      "epochs": 40,
+      "bp_layers": [
+        "fc3"
+      ],
+      "precondition": false,
+      "refresh_epochs": 1,
+      "weight_decay": 0.0
+    }
+  ],
+  "interpretation": "Stated before running: oracle better in training loss and validation accuracy -> convolutional feedback fidelity has practical value; oracle better in training loss but worse in validation -> fidelity helps optimization while OCF's trajectory may generalize better, prioritize regularized BP controls; oracle aligned throughout but similar outcomes -> feedback accuracy alone does not explain performance; oracle loses alignment between refreshes -> tracking must be fixed before conclusions about feedback quality. A mixed result across EBD and leaky features is informative. Matching outcomes would not identify layer-wise movement as the mechanism.",
+  "name": "ocf_conv_feedback_check_leaky_20260917",
+  "negative_slope": 0.3,
+  "backbones": [
+    {
+      "name": "leaky03_s1",
+      "method": "bp",
+      "run": "runs/bp_leaky03_backbone_cifar100_s1",
+      "step": 25000,
+      "alignment": false
+    }
+  ]
+}

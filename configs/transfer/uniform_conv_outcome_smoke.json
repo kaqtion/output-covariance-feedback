@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "target_dataset": "cifar10",
+  "batch_size": 16,
+  "head_warmup": {
+    "epochs": 30,
+    "learning_rate": 0.001
+  },
+  "weight_decay": 1e-05,
+  "hidden_coefficient": 0.1,
+  "ocf_decay": 0.99,
+  "dkp_decay": 0.99,
+  "restore_correlation_decay": 0.99,
+  "readout_covariance_coefficient": 2e-09,
+  "alignment_batches": 4,
+  "alignment_batch_size": 64,
+  "activity_examples": 50,
+  "threads": 2,
+  "purpose": "Execution smoke for the uniform conv outcome protocol; no scientific interpretation.",
+  "subset_per_class": [
+    20
+  ],
+  "target_seeds": [
+    43
+  ],
+  "epochs": 2,
+  "evaluation_epochs": [
+    0,
+    1,
+    2
+  ],
+  "health_diagnostics": true,
+  "step_diagnostics_every": 25,
+  "training_evaluation": true,
+  "validation": {
+    "per_class": 20,
+    "seed": "regime-check-validation-v1"
+  },
+  "arms": [
+    {
+      "name": "ocf_conv_0.0001",
+      "rule": "ocf",
+      "learning_rate": 0.0001,
+      "epochs": 2,
+      "bp_layers": [
+        "fc3"
+      ],
+      "weight_decay": 0.0
+    },
+    {
+      "name": "bp_conv_0.0001",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 2,
+      "weight_decay": 0.0,
+      "layer_learning_rates": {
+        "conv1": 0.0001,
+        "conv2": 0.0001,
+        "conv3": 0.0001
+      }
+    }
+  ],
+  "name": "uniform_conv_outcome_smoke",
+  "backbones": [
+    {
+      "name": "ebd_s1",
+      "method": "ebd",
+      "run": "runs/ebd_backbone_cifar100_s1",
+      "step": 25000,
+      "alignment": false
+    },
+    {
+      "name": "bp_tiny_s1",
+      "method": "bp",
+      "run": "runs/bp_tiny_backbone_cifar100_s1",
+      "step": 1500,
+      "alignment": false
+    }
+  ]
+}

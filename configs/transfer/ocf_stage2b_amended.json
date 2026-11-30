@@ -1,0 +1,777 @@
+{
+  "schema": 1,
+  "name": "ocf_stage2b",
+  "purpose": "Design for the locked stage-2B protocol; scripts/select_stage2_recipes.py fills in locked recipes and applies the gate",
+  "target_dataset": "cifar10",
+  "subset_per_class": [
+    500
+  ],
+  "target_seeds": [
+    7,
+    8,
+    9
+  ],
+  "batch_size": 16,
+  "head_warmup": {
+    "epochs": 30,
+    "learning_rate": 0.001
+  },
+  "weight_decay": 1e-05,
+  "hidden_coefficient": 0.1,
+  "ocf_decay": 0.99,
+  "dkp_decay": 0.99,
+  "restore_correlation_decay": 0.99,
+  "readout_covariance_coefficient": 2e-09,
+  "alignment_batches": 4,
+  "alignment_batch_size": 64,
+  "activity_examples": 500,
+  "threads": 2,
+  "gate": {
+    "screen": "configs/transfer/ocf_stage2_gate.json",
+    "definition": "U_P(s,t) = final head-only development accuracy on backbone P minus the seed-matched random initialization, for seed block s and target seed t",
+    "min_mean_utility_points": 1.0,
+    "min_positive_cells": 7,
+    "min_utility_ratio_to_bp": 0.25,
+    "max_all_zero_conv2_examples": 5,
+    "max_conv2_zero_fraction_increase": 0.15,
+    "decisions": {
+      "include": "utility, relative-utility and health criteria all met: EBD backbones enter stage 2B and the cross-rule interaction",
+      "include_weak_source": "utility and health met, relative utility not met: EBD cells run; the interaction is reported as exploratory with the quality gap stated",
+      "exclude": "utility or health not met: EBD backbones are omitted from stage 2B and the failed gate is reported"
+    },
+    "declared": "thresholds fixed on 12 September 2026 before any EBD backbone result was observed"
+  },
+  "primary": {
+    "endpoint": "locked-epoch accuracy on the complete CIFAR-10 development partition",
+    "contrast": "ocf_locked minus head_locked, paired by cell over bp_s1-3 x target seeds 7-9",
+    "supported_if": "mean paired difference >= 1.0 point and positive in at least 7 of 9 cells"
+  },
+  "backbones": [
+    {
+      "name": "bp_s1",
+      "method": "bp",
+      "run": "runs/bp_backbone_cifar100_s1",
+      "step": 25000
+    },
+    {
+      "name": "bp_s2",
+      "method": "bp",
+      "run": "runs/bp_backbone_cifar100_s2",
+      "step": 25000
+    },
+    {
+      "name": "bp_s3",
+      "method": "bp",
+      "run": "runs/bp_backbone_cifar100_s3",
+      "step": 25000
+    },
+    {
+      "name": "ebd_s1",
+      "method": "ebd",
+      "run": "runs/ebd_backbone_cifar100_s1",
+      "step": 25000
+    },
+    {
+      "name": "ebd_s2",
+      "method": "ebd",
+      "run": "runs/ebd_backbone_cifar100_s2",
+      "step": 25000
+    },
+    {
+      "name": "ebd_s3",
+      "method": "ebd",
+      "run": "runs/ebd_backbone_cifar100_s3",
+      "step": 25000
+    },
+    {
+      "name": "random_s1",
+      "method": "bp",
+      "run": "runs/bp_backbone_cifar100_s1",
+      "step": 0,
+      "arms": [
+        "head_locked",
+        "bp_locked",
+        "ocf_locked"
+      ],
+      "alignment": false
+    }
+  ],
+  "epochs": 30,
+  "arms": [
+    {
+      "name": "head_locked",
+      "rule": "head",
+      "learning_rate": 0.0001,
+      "epochs": 10
+    },
+    {
+      "name": "bp_locked",
+      "rule": "bp",
+      "learning_rate": 0.0001,
+      "epochs": 30
+    },
+    {
+      "name": "ocf_locked",
+      "rule": "ocf",
+      "learning_rate": 0.0001,
+      "epochs": 20
+    },
+    {
+      "name": "jacfb_locked",
+      "rule": "jacfb",
+      "learning_rate": 0.0001,
+      "epochs": 20
+    },
+    {
+      "name": "jacfb_preconditioned_locked",
+      "rule": "jacfb",
+      "learning_rate": 1e-05,
+      "precondition": true,
+      "epochs": 10
+    },
+    {
+      "name": "ebd_native_lr3e-5",
+      "rule": "ebd_native",
+      "learning_rate": 3e-05,
+      "epochs": 10
+    },
+    {
+      "name": "dfa_lr1e-5",
+      "rule": "dfa",
+      "learning_rate": 1e-05,
+      "epochs": 10
+    }
+  ],
+  "evaluation_epochs": [
+    0,
+    2,
+    4,
+    5,
+    6,
+    10,
+    20,
+    30
+  ],
+  "trajectory_alignment_epochs": [
+    0,
+    10,
+    30
+  ],
+  "selection_report": {
+    "head": {
+      "selected": {
+        "arm": "head_only",
+        "epoch": 10,
+        "mean_accuracy": 39.79777777777778,
+        "learning_rate": 0.0001,
+        "order": 0,
+        "cells": 9
+      },
+      "candidates": [
+        {
+          "arm": "head_only",
+          "epoch": 10,
+          "mean_accuracy": 39.79777777777778,
+          "learning_rate": 0.0001,
+          "order": 0,
+          "cells": 9
+        },
+        {
+          "arm": "head_only",
+          "epoch": 20,
+          "mean_accuracy": 39.67333333333333,
+          "learning_rate": 0.0001,
+          "order": 0,
+          "cells": 9
+        },
+        {
+          "arm": "head_only",
+          "epoch": 30,
+          "mean_accuracy": 39.50666666666667,
+          "learning_rate": 0.0001,
+          "order": 0,
+          "cells": 9
+        }
+      ]
+    },
+    "bp": {
+      "selected": {
+        "arm": "bp_lr1e-4",
+        "epoch": 30,
+        "mean_accuracy": 43.791111111111114,
+        "learning_rate": 0.0001,
+        "order": 2,
+        "cells": 9
+      },
+      "candidates": [
+        {
+          "arm": "bp_lr1e-5",
+          "epoch": 10,
+          "mean_accuracy": 40.260000000000005,
+          "learning_rate": 1e-05,
+          "order": 0,
+          "cells": 9
+        },
+        {
+          "arm": "bp_lr1e-5",
+          "epoch": 20,
+          "mean_accuracy": 39.75555555555555,
+          "learning_rate": 1e-05,
+          "order": 0,
+          "cells": 9
+        },
+        {
+          "arm": "bp_lr1e-5",
+          "epoch": 30,
+          "mean_accuracy": 39.41555555555556,
+          "learning_rate": 1e-05,
+          "order": 0,
+          "cells": 9
+        },
+        {
+          "arm": "bp_lr3e-5",
+          "epoch": 10,
+          "mean_accuracy": 39.74666666666666,
+          "learning_rate": 3e-05,
+          "order": 1,
+          "cells": 9
+        },
+        {
+          "arm": "bp_lr3e-5",
+          "epoch": 20,
+          "mean_accuracy": 39.55111111111111,
+          "learning_rate": 3e-05,
+          "order": 1,
+          "cells": 9
+        },
+        {
+          "arm": "bp_lr3e-5",
+          "epoch": 30,
+          "mean_accuracy": 39.94444444444444,
+          "learning_rate": 3e-05,
+          "order": 1,
+          "cells": 9
+        },
+        {
+          "arm": "bp_lr1e-4",
+          "epoch": 10,
+          "mean_accuracy": 42.21555555555556,
+          "learning_rate": 0.0001,
+          "order": 2,
+          "cells": 9
+        },
+        {
+          "arm": "bp_lr1e-4",
+          "epoch": 20,
+          "mean_accuracy": 42.96222222222222,
+          "learning_rate": 0.0001,
+          "order": 2,
+          "cells": 9
+        },
+        {
+          "arm": "bp_lr1e-4",
+          "epoch": 30,
+          "mean_accuracy": 43.791111111111114,
+          "learning_rate": 0.0001,
+          "order": 2,
+          "cells": 9
+        }
+      ]
+    },
+    "ocf": {
+      "selected": {
+        "arm": "ocf_lr1e-4",
+        "epoch": 20,
+        "mean_accuracy": 43.09777777777778,
+        "learning_rate": 0.0001,
+        "order": 2,
+        "cells": 9
+      },
+      "candidates": [
+        {
+          "arm": "ocf_lr1e-5",
+          "epoch": 10,
+          "mean_accuracy": 40.922222222222224,
+          "learning_rate": 1e-05,
+          "order": 0,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr1e-5",
+          "epoch": 20,
+          "mean_accuracy": 41.133333333333326,
+          "learning_rate": 1e-05,
+          "order": 0,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr1e-5",
+          "epoch": 30,
+          "mean_accuracy": 39.839999999999996,
+          "learning_rate": 1e-05,
+          "order": 0,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr3e-5",
+          "epoch": 10,
+          "mean_accuracy": 40.19111111111111,
+          "learning_rate": 3e-05,
+          "order": 1,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr3e-5",
+          "epoch": 20,
+          "mean_accuracy": 39.84,
+          "learning_rate": 3e-05,
+          "order": 1,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr3e-5",
+          "epoch": 30,
+          "mean_accuracy": 40.544444444444444,
+          "learning_rate": 3e-05,
+          "order": 1,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr1e-4",
+          "epoch": 10,
+          "mean_accuracy": 39.06888888888889,
+          "learning_rate": 0.0001,
+          "order": 2,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr1e-4",
+          "epoch": 20,
+          "mean_accuracy": 43.09777777777778,
+          "learning_rate": 0.0001,
+          "order": 2,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr1e-4",
+          "epoch": 30,
+          "mean_accuracy": 42.791111111111114,
+          "learning_rate": 0.0001,
+          "order": 2,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr1e-4_ball0.10",
+          "epoch": 10,
+          "mean_accuracy": 36.89555555555556,
+          "learning_rate": 0.0001,
+          "order": 3,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr1e-4_ball0.10",
+          "epoch": 20,
+          "mean_accuracy": 36.855555555555554,
+          "learning_rate": 0.0001,
+          "order": 3,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr1e-4_ball0.10",
+          "epoch": 30,
+          "mean_accuracy": 36.92666666666666,
+          "learning_rate": 0.0001,
+          "order": 3,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr1e-4_ball0.25",
+          "epoch": 10,
+          "mean_accuracy": 39.60666666666666,
+          "learning_rate": 0.0001,
+          "order": 4,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr1e-4_ball0.25",
+          "epoch": 20,
+          "mean_accuracy": 39.13555555555555,
+          "learning_rate": 0.0001,
+          "order": 4,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr1e-4_ball0.25",
+          "epoch": 30,
+          "mean_accuracy": 38.53111111111111,
+          "learning_rate": 0.0001,
+          "order": 4,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr1e-5_conv3_frozen",
+          "epoch": 10,
+          "mean_accuracy": 41.06444444444445,
+          "learning_rate": 1e-05,
+          "order": 5,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr1e-5_conv3_frozen",
+          "epoch": 20,
+          "mean_accuracy": 41.135555555555555,
+          "learning_rate": 1e-05,
+          "order": 5,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr1e-5_conv3_frozen",
+          "epoch": 30,
+          "mean_accuracy": 40.18,
+          "learning_rate": 1e-05,
+          "order": 5,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr1e-5_fc3_only",
+          "epoch": 10,
+          "mean_accuracy": 41.00222222222222,
+          "learning_rate": 1e-05,
+          "order": 6,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr1e-5_fc3_only",
+          "epoch": 20,
+          "mean_accuracy": 41.35111111111111,
+          "learning_rate": 1e-05,
+          "order": 6,
+          "cells": 9
+        },
+        {
+          "arm": "ocf_lr1e-5_fc3_only",
+          "epoch": 30,
+          "mean_accuracy": 41.10666666666666,
+          "learning_rate": 1e-05,
+          "order": 6,
+          "cells": 9
+        }
+      ]
+    },
+    "dkp": {
+      "selected": {
+        "arm": "dkp_lr1e-5",
+        "epoch": 20,
+        "mean_accuracy": 15.426666666666668,
+        "learning_rate": 1e-05,
+        "order": 0,
+        "cells": 9
+      },
+      "candidates": [
+        {
+          "arm": "dkp_lr1e-5",
+          "epoch": 10,
+          "mean_accuracy": 13.091111111111111,
+          "learning_rate": 1e-05,
+          "order": 0,
+          "cells": 9
+        },
+        {
+          "arm": "dkp_lr1e-5",
+          "epoch": 20,
+          "mean_accuracy": 15.426666666666668,
+          "learning_rate": 1e-05,
+          "order": 0,
+          "cells": 9
+        },
+        {
+          "arm": "dkp_lr1e-5",
+          "epoch": 30,
+          "mean_accuracy": 13.979999999999999,
+          "learning_rate": 1e-05,
+          "order": 0,
+          "cells": 9
+        },
+        {
+          "arm": "dkp_lr1e-4",
+          "epoch": 10,
+          "mean_accuracy": 10.6,
+          "learning_rate": 0.0001,
+          "order": 1,
+          "cells": 9
+        },
+        {
+          "arm": "dkp_lr1e-4",
+          "epoch": 20,
+          "mean_accuracy": 9.87111111111111,
+          "learning_rate": 0.0001,
+          "order": 1,
+          "cells": 9
+        },
+        {
+          "arm": "dkp_lr1e-4",
+          "epoch": 30,
+          "mean_accuracy": 10.366666666666667,
+          "learning_rate": 0.0001,
+          "order": 1,
+          "cells": 9
+        }
+      ]
+    },
+    "jacfb": {
+      "selected": {
+        "arm": "jacfb_lr1e-4",
+        "epoch": 20,
+        "mean_accuracy": 42.08222222222222,
+        "learning_rate": 0.0001,
+        "order": 1,
+        "cells": 9
+      },
+      "candidates": [
+        {
+          "arm": "jacfb_lr1e-5",
+          "epoch": 10,
+          "mean_accuracy": 40.73111111111111,
+          "learning_rate": 1e-05,
+          "order": 0,
+          "cells": 9
+        },
+        {
+          "arm": "jacfb_lr1e-5",
+          "epoch": 20,
+          "mean_accuracy": 41.05777777777777,
+          "learning_rate": 1e-05,
+          "order": 0,
+          "cells": 9
+        },
+        {
+          "arm": "jacfb_lr1e-5",
+          "epoch": 30,
+          "mean_accuracy": 41.22222222222222,
+          "learning_rate": 1e-05,
+          "order": 0,
+          "cells": 9
+        },
+        {
+          "arm": "jacfb_lr1e-4",
+          "epoch": 10,
+          "mean_accuracy": 41.864444444444445,
+          "learning_rate": 0.0001,
+          "order": 1,
+          "cells": 9
+        },
+        {
+          "arm": "jacfb_lr1e-4",
+          "epoch": 20,
+          "mean_accuracy": 42.08222222222222,
+          "learning_rate": 0.0001,
+          "order": 1,
+          "cells": 9
+        },
+        {
+          "arm": "jacfb_lr1e-4",
+          "epoch": 30,
+          "mean_accuracy": 40.9,
+          "learning_rate": 0.0001,
+          "order": 1,
+          "cells": 9
+        }
+      ]
+    },
+    "jacfb_preconditioned": {
+      "selected": {
+        "arm": "jacpre_lr1e-5",
+        "epoch": 10,
+        "mean_accuracy": 41.208888888888886,
+        "learning_rate": 1e-05,
+        "order": 0,
+        "cells": 9
+      },
+      "candidates": [
+        {
+          "arm": "jacpre_lr1e-5",
+          "epoch": 10,
+          "mean_accuracy": 41.208888888888886,
+          "learning_rate": 1e-05,
+          "order": 0,
+          "cells": 9
+        },
+        {
+          "arm": "jacpre_lr1e-5",
+          "epoch": 20,
+          "mean_accuracy": 41.288888888888884,
+          "learning_rate": 1e-05,
+          "order": 0,
+          "cells": 9
+        },
+        {
+          "arm": "jacpre_lr1e-5",
+          "epoch": 30,
+          "mean_accuracy": 39.89555555555555,
+          "learning_rate": 1e-05,
+          "order": 0,
+          "cells": 9
+        },
+        {
+          "arm": "jacpre_lr1e-4",
+          "epoch": 10,
+          "mean_accuracy": 24.153333333333332,
+          "learning_rate": 0.0001,
+          "order": 1,
+          "cells": 9
+        },
+        {
+          "arm": "jacpre_lr1e-4",
+          "epoch": 20,
+          "mean_accuracy": 22.833333333333332,
+          "learning_rate": 0.0001,
+          "order": 1,
+          "cells": 9
+        },
+        {
+          "arm": "jacpre_lr1e-4",
+          "epoch": 30,
+          "mean_accuracy": 23.11777777777778,
+          "learning_rate": 0.0001,
+          "order": 1,
+          "cells": 9
+        }
+      ]
+    }
+  },
+  "selected_ocf_minus_bp_points": -0.6933333333333328,
+  "noninferiority_endpoint_included": false,
+  "noninferiority_margin_points": 1.0,
+  "gate_report": {
+    "decision": "include",
+    "utility_criterion": true,
+    "relative_criterion": true,
+    "health_criterion": true,
+    "mean_ebd_utility_points": 2.244444444444444,
+    "mean_bp_utility_points": 5.1466666666666665,
+    "ebd_utility_by_cell": [
+      3.6000000000000014,
+      2.8200000000000003,
+      3.3399999999999963,
+      3.0799999999999983,
+      1.5399999999999991,
+      2.6799999999999997,
+      1.0,
+      0.10000000000000142,
+      2.039999999999999
+    ],
+    "bp_utility_by_cell": [
+      7.18,
+      5.920000000000002,
+      4.399999999999999,
+      5.140000000000001,
+      4.579999999999998,
+      4.5,
+      5.480000000000004,
+      4.759999999999998,
+      4.359999999999999
+    ],
+    "healthy_cells": 9,
+    "cells": 9,
+    "source_cifar100_development_accuracy_reported_only": {
+      "bp_s1": 0.354,
+      "bp_s2": 0.3492,
+      "bp_s3": 0.3484,
+      "ebd_s1": 0.156,
+      "ebd_s2": 0.1646,
+      "ebd_s3": 0.1548,
+      "random_s1": 0.0118,
+      "random_s2": 0.0096,
+      "random_s3": 0.01
+    },
+    "thresholds": {
+      "screen": "configs/transfer/ocf_stage2_gate.json",
+      "definition": "U_P(s,t) = final head-only development accuracy on backbone P minus the seed-matched random initialization, for seed block s and target seed t",
+      "min_mean_utility_points": 1.0,
+      "min_positive_cells": 7,
+      "min_utility_ratio_to_bp": 0.25,
+      "max_all_zero_conv2_examples": 5,
+      "max_conv2_zero_fraction_increase": 0.15,
+      "decisions": {
+        "include": "utility, relative-utility and health criteria all met: EBD backbones enter stage 2B and the cross-rule interaction",
+        "include_weak_source": "utility and health met, relative utility not met: EBD cells run; the interaction is reported as exploratory with the quality gap stated",
+        "exclude": "utility or health not met: EBD backbones are omitted from stage 2B and the failed gate is reported"
+      },
+      "declared": "thresholds fixed on 12 September 2026 before any EBD backbone result was observed"
+    }
+  },
+  "status": "locked mechanically from stage 2A and the gate screen; amended before any stage-2B run (primary epochs unchanged, DKP-style port removed, secondary checkpoints 2/4/6 added); see configs/transfer/ocf_stage2b_amendment_record.json",
+  "removed_arms": [
+    {
+      "name": "dkp_locked",
+      "definition": {
+        "name": "dkp_locked",
+        "rule": "dkp",
+        "learning_rate": 1e-05,
+        "epochs": 20
+      },
+      "reason": "Unvalidated DKP-style port collapsed in stage 2A (10-15% accuracy, inflated conv2 activity); a faithful direct Kolen-Pollack comparator is deferred"
+    }
+  ],
+  "secondary_update_matched_checkpoints": {
+    "description": "Evaluation at stage-2B epochs 2/4/6 approximates each locked recipe's stage-2A update count (62 vs 312 updates per epoch); secondary endpoints only",
+    "arms": {
+      "head_locked": {
+        "stage2a_locked_epoch": 10,
+        "stage2a_updates": 620,
+        "stage2b_checkpoint_epoch": 2,
+        "stage2b_updates_at_checkpoint": 624,
+        "stage2b_locked_epoch_primary": 10,
+        "stage2b_updates_at_locked_epoch": 3120
+      },
+      "bp_locked": {
+        "stage2a_locked_epoch": 30,
+        "stage2a_updates": 1860,
+        "stage2b_checkpoint_epoch": 6,
+        "stage2b_updates_at_checkpoint": 1872,
+        "stage2b_locked_epoch_primary": 30,
+        "stage2b_updates_at_locked_epoch": 9360
+      },
+      "ocf_locked": {
+        "stage2a_locked_epoch": 20,
+        "stage2a_updates": 1240,
+        "stage2b_checkpoint_epoch": 4,
+        "stage2b_updates_at_checkpoint": 1248,
+        "stage2b_locked_epoch_primary": 20,
+        "stage2b_updates_at_locked_epoch": 6240
+      },
+      "jacfb_locked": {
+        "stage2a_locked_epoch": 20,
+        "stage2a_updates": 1240,
+        "stage2b_checkpoint_epoch": 4,
+        "stage2b_updates_at_checkpoint": 1248,
+        "stage2b_locked_epoch_primary": 20,
+        "stage2b_updates_at_locked_epoch": 6240
+      },
+      "jacfb_preconditioned_locked": {
+        "stage2a_locked_epoch": 10,
+        "stage2a_updates": 620,
+        "stage2b_checkpoint_epoch": 2,
+        "stage2b_updates_at_checkpoint": 624,
+        "stage2b_locked_epoch_primary": 10,
+        "stage2b_updates_at_locked_epoch": 3120
+      },
+      "ebd_native_lr3e-5": {
+        "stage2a_locked_epoch": 10,
+        "stage2a_updates": 620,
+        "stage2b_checkpoint_epoch": 2,
+        "stage2b_updates_at_checkpoint": 624,
+        "stage2b_locked_epoch_primary": 10,
+        "stage2b_updates_at_locked_epoch": 3120
+      },
+      "dfa_lr1e-5": {
+        "stage2a_locked_epoch": 10,
+        "stage2a_updates": 620,
+        "stage2b_checkpoint_epoch": 2,
+        "stage2b_updates_at_checkpoint": 624,
+        "stage2b_locked_epoch_primary": 10,
+        "stage2b_updates_at_locked_epoch": 3120
+      }
+    }
+  }
+}
